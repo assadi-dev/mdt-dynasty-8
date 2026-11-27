@@ -19,7 +19,7 @@
 - **Ressources à accorder (`OPT_IN_RESOURCES`, 27/11/2026)** : `mcp` (`mcp:read`, l'accès ; `mcp:write`, les outils qui
   modifient des données, cf. `serveur-mcp.md`) n'est donnée à **aucun rôle par défaut**,
   Patron compris, ni à la création ni par `completeDefaultPermissions` ; seul le rôle système l'a d'office. Contrairement à
-  `SYSTEM_ONLY_PERMISSIONS`, elle s'accorde depuis la page Rôles (section « Mon profil » de l'éditeur), selon la règle
+  `SYSTEM_ONLY_PERMISSIONS`, elle s'accorde depuis la page Rôles (section « Plugins » de l'éditeur, « Mon profil » avant le 27/11/2026), selon la règle
   habituelle : on ne donne que les droits qu'on possède.
 - **Gérer les rôles (décidé le 24/11/2026)** : `role:create`, `role:update` et `role:delete` sont des permissions comme les
   autres. Qui les possède crée, modifie et supprime les rôles de **rang inférieur au sien**, **rôles par défaut compris** ; **seul le
