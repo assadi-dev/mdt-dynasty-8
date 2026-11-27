@@ -1,6 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/server"
 
 import { MAX_PAGE_SIZE } from "@/core/params"
+import { EMPLOYEE_STATUSES } from "@/features/employees/dto/schema"
+import { EmployeesServicesImpl } from "@/features/employees/services"
 import { PropertyCategoriesServicesImpl } from "@/features/property-categories/services"
 import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { TRANSACTION_STATUSES } from "@/features/transactions/dto/schema"
@@ -14,6 +16,7 @@ import { userFacingMessage } from "@/lib/http-error-message"
 
 import {
   MCP_COMMERCIAL_MODE_LABELS,
+  MCP_EMPLOYEE_STATUS_LABELS,
   MCP_STATUS_LABELS,
   mcpGetFilterOptionsInputSchema,
 } from "../dto/schema"
@@ -35,36 +38,43 @@ function readSection<T>(
   return null
 }
 
-// Les valeurs des filtres de `list_transactions` : un modèle ne peut pas deviner les identifiants des secteurs, des
-// marges, des types et des catégories. Chaque section est lue par le service de sa feature, avec la permission de la
-// feature (`zone:read`, `transaction-type:read`) ; les types et catégories de biens sont ceux que le catalogue montre (publics).
+// Les valeurs des filtres de `list_transactions` et `list_employees` : un modèle ne peut pas deviner les identifiants des
+// secteurs, des marges, des types, des catégories et des grades. Chaque section est lue par le service de sa feature, avec
+// la permission de la feature (`zone:read`, `transaction-type:read`, `employee:read` ou `account:read` pour les grades) ;
+// les types et catégories de biens sont ceux que le catalogue montre (publics).
 export function registerGetFilterOptionsTool(server: McpServer) {
   server.registerTool(
     "get_filter_options",
     {
       title: "Lire les valeurs des filtres",
       description:
-        "Rend les valeurs que les filtres de `list_transactions` et `list_client_transactions` acceptent : les statuts et les modes avec leur libellé, les secteurs (zones), les types de transaction (les marges, avec leur mode, leur sens, leur pourcentage et leur secteur), les types et les catégories de biens, chacun avec son identifiant. À appeler avant de filtrer par identifiant. `noZoneValue` est la valeur de `zoneIds` qui garde aussi les transactions sans secteur. Une section que le rôle ne peut pas lire est `null` et expliquée dans `unavailable`.",
+        "Rend les valeurs que les filtres de `list_transactions`, `list_client_transactions` et `list_employees` acceptent : les statuts et les modes des transactions avec leur libellé, les secteurs (zones), les types de transaction (les marges, avec leur mode, leur sens, leur pourcentage et leur secteur), les types et les catégories de biens, les statuts des employés et leurs grades, chacun avec son identifiant. Les `statuses` sont aussi les valeurs qu'on peut donner à une transaction. À appeler avant de filtrer par identifiant. `noZoneValue` est la valeur de `zoneIds` qui garde aussi les transactions sans secteur (transactions seulement). Une section que le rôle ne peut pas lire est `null` et expliquée dans `unavailable`.",
       inputSchema: mcpGetFilterOptionsInputSchema,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async () => {
       try {
-        const [zones, transactionTypes, propertyTypes, propertyCategories] =
-          await Promise.allSettled([
-            ZonesServicesImpl.collections({
-              pageSize: MAX_PAGE_SIZE,
-              orderBy: "name",
-              orderDirection: "asc",
-            }),
-            TransactionTypesServicesImpl.collections({
-              pageSize: MAX_PAGE_SIZE,
-              orderBy: "name",
-              orderDirection: "asc",
-            }),
-            PropertyTypesServicesImpl.visible(),
-            PropertyCategoriesServicesImpl.visible(),
-          ])
+        const [
+          zones,
+          transactionTypes,
+          propertyTypes,
+          propertyCategories,
+          grades,
+        ] = await Promise.allSettled([
+          ZonesServicesImpl.collections({
+            pageSize: MAX_PAGE_SIZE,
+            orderBy: "name",
+            orderDirection: "asc",
+          }),
+          TransactionTypesServicesImpl.collections({
+            pageSize: MAX_PAGE_SIZE,
+            orderBy: "name",
+            orderDirection: "asc",
+          }),
+          PropertyTypesServicesImpl.visible(),
+          PropertyCategoriesServicesImpl.visible(),
+          EmployeesServicesImpl.grades(),
+        ])
 
         const unavailable: Unavailable[] = []
         const zonePage = readSection("zones", zones, unavailable)
@@ -81,6 +91,9 @@ export function registerGetFilterOptionsTool(server: McpServer) {
             ? "transactionTypes"
             : null,
         ].filter((section) => section !== null)
+
+        // Sans le rôle système : la liste des employés ne montre jamais les administrateurs.
+        const gradeList = readSection("grades", grades, unavailable)
 
         return jsonToolResult({
           statuses: TRANSACTION_STATUSES.map((value) => ({
@@ -114,6 +127,14 @@ export function registerGetFilterOptionsTool(server: McpServer) {
             propertyCategories,
             unavailable
           ),
+          employeeStatuses: EMPLOYEE_STATUSES.map((value) => ({
+            value,
+            label: MCP_EMPLOYEE_STATUS_LABELS[value],
+          })),
+          grades:
+            gradeList
+              ?.filter((grade) => grade.kind !== "system")
+              .map(({ id, name, level }) => ({ id, name, level })) ?? null,
           truncated,
           unavailable,
         })

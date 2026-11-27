@@ -10,12 +10,17 @@ import { McpReadRepositoriesImpl } from "./repositories/read"
 import { McpWriteRepositoriesImpl } from "./repositories/write"
 import { registerTools } from "./tools"
 
+// Les outils qui écrivent demandent `mcp:write` en plus de `mcp:read` et de la permission de la donnée modifiée.
+// Vérifié à chaque appel, au nom du compte du jeton : le rôle système l'a d'office.
+const requireWriteAccess = () =>
+  AccountsServicesImpl.requirePermission("mcp:write")
+
 // Un serveur par requête (le protocole 2026-07-28 n'a pas de session) ; les outils sont déclarés ici.
 // `legacy` reste à son défaut (`stateless`) : le serveur répond aussi aux clients du protocole 2025, que Claude et
 // ChatGPT n'ont peut-être pas encore quitté. `legacy: "reject"` les refuserait.
 function buildServer() {
   const server = new McpServer({ name: "dynasty-8", version: "1.0.0" })
-  registerTools(server)
+  registerTools(server, requireWriteAccess)
   return server
 }
 
