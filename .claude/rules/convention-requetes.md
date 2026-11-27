@@ -179,9 +179,9 @@ use-clients-list ──►  useFetchClientCollection(query)  ──►  clients.
 - Les réglages du hook (taille de page, tri, parsers de filtres) sont des **constantes de
   module**, en haut du fichier. L'état d'URL porte les noms du DTO (`page`, `search`, `gender`,
   `isDead`) ; les valeurs par défaut n'y sont pas écrites.
-- Changer la recherche ou un filtre **ramène en page 1** ; changer de page, de recherche ou de
-  filtre **vide la sélection**. La frappe remplace l'entrée d'historique (`history: "replace"`)
-  au lieu d'en empiler une par touche.
+- Changer la recherche ou un filtre **ramène en page 1** et **vide la sélection**. Changer de page la
+  vide dans une liste en cartes ; **un tableau la garde** (§ Tableaux). La frappe remplace l'entrée
+  d'historique (`history: "replace"`) au lieu d'en empiler une par touche.
 - La recherche part vers l'API après une pause de frappe (`useDebouncedValue`, 300 ms, dans
   `hooks/`) ; la page et les filtres partent tout de suite. L'URL, elle, suit la frappe.
 - Une page au-delà de la dernière (le dernier élément d'une page vient d'être supprimé, un lien
@@ -199,8 +199,10 @@ use-clients-list ──►  useFetchClientCollection(query)  ──►  clients.
 | Brique | Rôle |
 |---|---|
 | `components/shared/pagination/pagination.tsx` | pied de liste de la maquette : « Éléments par page » + choix à gauche, « Page 1 sur N » et quatre boutons (première, précédente, suivante, dernière) à droite ; contrôlé (`page` à partir de 1) |
-| `components/shared/selection-action-bar/selection-action-bar.tsx` | la barre flottante des actions groupées (`ActionBar`), nombre sélectionné + croix |
-| `hooks/use-selection.ts` | éléments cochés de la page affichée : `selected`, `isSelected`, `toggle`, `clear` |
+| `components/shared/selection-action-bar/selection-action-bar.tsx` | la barre flottante des actions groupées (`ActionBar`), nombre sélectionné (dont ceux d'autres pages, `offPageCount`) + croix |
+| `components/shared/DataTable/hooks/use-selected-rows.ts` | les lignes cochées d'un **tableau**, toutes pages confondues : `selected`, `offPageCount` |
+| `hooks/use-selection.ts` | éléments cochés de la page affichée d'une **liste en cartes** : `selected`, `isSelected`, `toggle`, `clear` |
+| `lib/send-in-batches.ts` | une action groupée au-delà du maximum de l'API, envoyée par lots : `sendInBatches(ids, max, send)` |
 | `hooks/use-debounced-value.ts` | valeur temporisée, pour la recherche |
 | `constants/list.ts` | textes communs : pagination, sélection, erreur de chargement |
 
@@ -242,6 +244,11 @@ plutôt que d'exister en deux versions, appelle `remove.mutateAsync` (un éléme
 `removeMany.mutateAsync` (plusieurs), et vide la sélection à la réussite (`onDeleted`). La page
 l'ouvre avec `role: "alertdialog"`. **Dans la barre, l'action de suppression vient en dernier**, comme dans le menu
 de ligne (§ Tableaux, « Ordre des actions »).
+
+**La sélection n'a pas de limite** ; l'API, elle, en a une (`*_MANY_*_MAX`, 100). Toute fonction d'API d'une action
+groupée passe donc par `sendInBatches(ids, <MAX de la feature>, send)` (`@/lib/send-in-batches`) : lots envoyés l'un
+après l'autre, un seul `{ success, fail }`. Le premier lot refusé lève comme une requête seule ; un lot suivant en
+échec range ses ids dans `fail`.
 
 ### Fiche d'un élément (`[id]/`)
 
@@ -293,4 +300,9 @@ et raisons : `decisions/data-table.md`. Référence : `app/(private)/(entreprise
   une liste : `parseAsArrayOf(parseAsString, ",")`, relue côté API par `listParam`), changés par
   `setFilters` (retour en page 1). Le contrôle est `DataTableMultiSelectFilter`, posé par la prop
   `filters` de `DataTable` (en fin de barre, à gauche de « Colonnes ») ; ses choix viennent d'une route.
-- `selectable` ajoute les cases (la page affichée seulement) ; `onRowClick` rend la ligne cliquable.
+- `selectable` ajoute les cases (« tout cocher » : la page affichée seulement) ; `onRowClick` rend la ligne cliquable.
+- **La sélection couvre toutes les pages** : page, taille de page et tri la gardent ; la recherche et les filtres la
+  vident ; elle vit dans l'état du tableau (ni URL ni `localStorage`), donc quitter l'écran la perd. Le hook de la page
+  rend `selected` et `offPageCount` par `useSelectedRows(table.selectedIds, <lignes de la page>)` (jamais un filtre des
+  lignes affichées), passe `offPageCount` à `SelectionActionBar`, et la suppression d'une ligne depuis son menu l'en
+  retire (`use<Ressource>RowActions({ onRemoved: list.deselect })`).

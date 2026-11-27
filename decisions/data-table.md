@@ -45,9 +45,9 @@ Ce que le composant fait :
   barre, juste à gauche de « Colonnes »**. Une liste part vers l'API séparée par des virgules
   (`roleIds=a,b`), relue par `listParam` (`core/params.ts`).
 - **Pagination** : le pied partagé `Pagination` ; une page au-delà de la dernière ramène à la dernière.
-- **Sélection** (`selectable`) : une colonne de cases, « tout cocher » pour la page affichée. La sélection
-  est attachée à la vue (page, taille, recherche, tri) : la changer, même par le bouton retour, la vide.
-  `useDataTable` rend `selectedIds`.
+- **Sélection** (`selectable`) : une colonne de cases, « tout cocher » pour la page affichée. La sélection couvre
+  toutes les pages (voir « Sélection sur plusieurs pages ») ; `useDataTable` rend `selectedIds`, `clearSelection` et
+  `deselect`.
 - **Ligne cliquable** (`onRowClick`, facultatif) : clic et Entrée ; un clic sur un élément interactif d'une
   cellule (case, bouton, lien, élément de menu) n'ouvre pas la ligne.
 - **`isLoading`** : 5 lignes de squelette (`SKELETON_ROWS`), une barre par colonne affichée.
@@ -88,7 +88,9 @@ Ce que le composant fait :
 - `components/shared/DataTable/data-table.tsx` (`DataTable`), `data-table-features.ts` (features, `meta`,
   helper de colonnes), `data-table-column-header.tsx`, `data-table-columns-menu.tsx`,
   `data-table-skeleton.tsx`, `data-table-row-actions.tsx` (`DataTableRowActions`, `DataTableAction`,
-  `createActionsColumn`), `hooks/use-data-table.ts`, `tests/data-table.test.tsx`.
+  `createActionsColumn`), `hooks/use-data-table.ts`, `hooks/use-selected-rows.ts`, `tests/data-table.test.tsx`,
+  `tests/data-table-selection.test.tsx`.
+- `lib/send-in-batches.ts` : l'envoi par lots des actions groupées.
 - `components/ui/table.tsx` (primitive shadcn) : ses `TableHeader`, `TableRow`, `TableHead`, `TableCell`.
 - Textes communs : `constants/list.ts` (`LIST.table`).
 - Premier usage : `app/(private)/(entreprise)/employes/` (`hooks/use-employees-table.ts`,
@@ -98,8 +100,29 @@ Ce que le composant fait :
 
 - **Visibilité des colonnes non retenue** d'une visite à l'autre (état React) : à mémoriser par tableau si
   le besoin se confirme.
-- **Sélection d'une seule page** : pas de « sélectionner tous les résultats » sur plusieurs pages.
+- Pas de « sélectionner tous les résultats » : on coche page par page (l'API n'accepte que des ids).
+- La copie d'une ligne cochée d'une autre page n'est rafraîchie qu'à son retour à l'écran : modifiée par un collègue,
+  ou sortie de la liste filtrée après une action de ligne, elle garde son ancien état (l'API vérifie chaque élément et
+  répond `fail`).
 - Pas de sélection d'une plage à la touche Maj.
+
+## Sélection sur plusieurs pages (27/11/2026)
+
+Avant, la sélection était rattachée à la vue entière : on ne pouvait agir que sur les lignes d'une page.
+
+- **Gardée** au changement de page, de taille de page et de tri. **Vidée** par la recherche et les filtres : la liste
+  n'est plus la même, et des lignes cochées resteraient invisibles. Elle est effacée, pas masquée : revenir à la même
+  recherche ne la rend pas.
+- **Dans l'état du tableau**, pas dans le `localStorage` : les actions ont besoin des lignes entières (celle d'un employé
+  porte l'IBAN, le téléphone et la date de naissance, qui n'ont pas à rester dans le navigateur) et une copie conservée
+  d'une visite à l'autre serait périmée. Quitter l'écran, bouton retour du navigateur compris (les changements de page
+  n'empilent pas d'historique), ou recharger la perd.
+- **`useSelectedRows`** rend les lignes cochées : celle de la page affichée quand elle y est, sinon la copie gardée en
+  mémoire. La barre dit combien sont ailleurs (« 12 sélectionnés, dont 8 sur d'autres pages »).
+- **Pas de limite** : au-delà de 100 ids, l'envoi part par lots (`lib/send-in-batches.ts`). Retirer le maximum de l'API
+  a été écarté : certaines actions traitent les éléments un par un, une requête énorme expirerait.
+- Une ligne **supprimée depuis son menu** sort de la sélection (`deselect`).
+- Les **listes en cartes** (clients, liens utiles) ne changent pas : leur sélection reste celle de la page.
 
 ## Correctif du 10/11/2026 — la flèche de tri ne suivait pas l'URL
 
