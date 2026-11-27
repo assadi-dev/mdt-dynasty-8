@@ -180,8 +180,9 @@ use-clients-list ──►  useFetchClientCollection(query)  ──►  clients.
   module**, en haut du fichier. L'état d'URL porte les noms du DTO (`page`, `search`, `gender`,
   `isDead`) ; les valeurs par défaut n'y sont pas écrites.
 - Changer la recherche ou un filtre **ramène en page 1** et **vide la sélection**. Changer de page la
-  vide dans une liste en cartes ; **un tableau la garde** (§ Tableaux). La frappe remplace l'entrée
-  d'historique (`history: "replace"`) au lieu d'en empiler une par touche.
+  **garde dans un tableau** (§ Tableaux) **et dans la liste des clients** (`usePagedSelection`) ; les liens
+  utiles la vident (`useSelection`). La frappe remplace l'entrée d'historique (`history: "replace"`) au lieu
+  d'en empiler une par touche.
 - La recherche part vers l'API après une pause de frappe (`useDebouncedValue`, 300 ms, dans
   `hooks/`) ; la page et les filtres partent tout de suite. L'URL, elle, suit la frappe.
 - Une page au-delà de la dernière (le dernier élément d'une page vient d'être supprimé, un lien
@@ -201,7 +202,8 @@ use-clients-list ──►  useFetchClientCollection(query)  ──►  clients.
 | `components/shared/pagination/pagination.tsx` | pied de liste de la maquette : « Éléments par page » + choix à gauche, « Page 1 sur N » et quatre boutons (première, précédente, suivante, dernière) à droite ; contrôlé (`page` à partir de 1) |
 | `components/shared/selection-action-bar/selection-action-bar.tsx` | la barre flottante des actions groupées (`ActionBar`), nombre sélectionné + croix |
 | `hooks/use-selected-rows.ts` | les éléments cochés d'une liste paginée (tableau ou cartes), toutes pages confondues |
-| `hooks/use-selection.ts` | éléments cochés de la page affichée d'une **liste en cartes** : `selected`, `isSelected`, `toggle`, `clear` |
+| `hooks/use-paged-selection.ts` | sélection d'une **liste en cartes** gardée d'une page à l'autre, effacée quand `scope` (recherche, filtres) change : `selected`, `isSelected`, `toggle`, `selectPage`, `unselectPage`, `clear` |
+| `hooks/use-selection.ts` | sélection d'une liste en cartes limitée à la page affichée (liens utiles) : `selected`, `isSelected`, `toggle`, `clear` |
 | `lib/send-in-batches.ts` | une action groupée au-delà du maximum de l'API, envoyée par lots : `sendInBatches(ids, max, send)` |
 | `hooks/use-debounced-value.ts` | valeur temporisée, pour la recherche |
 | `constants/list.ts` | textes communs : pagination, sélection, erreur de chargement |
@@ -220,9 +222,10 @@ La règle du back-office : **listes en cartes, sauf besoin de tri ou de colonnes
 - **Mode sélection** : le bouton « Sélectionner » de la barre d'outils le bascule (et devient
   « Annuler »). Actif, les cartes se cochent au lieu d'ouvrir la fiche (`role="checkbox"`) et la
   barre d'actions apparaît dès qu'une carte est cochée. Le bouton principal de la barre d'outils
-  (« Ajouter ») est alors remplacé par « Tout sélectionner » (`selectAll` de `useSelection` : la page
-  affichée seulement), qui devient « Tout désélectionner » quand tout est coché. Changer de page, de taille
-  de page ou de recherche vide la sélection ; la suppression réussie ferme le mode.
+  (« Ajouter ») est alors remplacé par « Tout sélectionner » (`selectPage` de `usePagedSelection` : la page
+  affichée seulement), qui devient « Tout désélectionner » quand toute la page est cochée et ne décoche qu'elle.
+  Changer de page ou de taille de page garde la sélection ; la recherche et les filtres la vident ; la
+  suppression réussie ferme le mode.
 - **Apparition avec Motion** : la page entre en cascade (`Reveal` / `RevealItem` : barre d'outils,
   puis liste), chaque carte entre par un fondu et un léger glissement décalé selon son rang
   (`motion.li`, `EASE_OUT` de `lib/animation.ts`), le formulaire d'une fenêtre entre champ par

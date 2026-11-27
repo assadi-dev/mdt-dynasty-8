@@ -124,7 +124,8 @@ Avant, la sélection était rattachée à la vue entière : on ne pouvait agir q
 - **Pas de limite** : au-delà de 100 ids, l'envoi part par lots (`lib/send-in-batches.ts`). Retirer le maximum de l'API
   a été écarté : certaines actions traitent les éléments un par un, une requête énorme expirerait.
 - Une ligne **supprimée depuis son menu** sort de la sélection (`deselect`).
-- Les **listes en cartes** (clients, liens utiles) ne changent pas : leur sélection reste celle de la page.
+- La **liste des clients** (en cartes) suit la même règle (`hooks/use-paged-selection.ts`) ; les **liens utiles**
+  gardent une sélection limitée à la page.
 
 ## Correctif du 10/11/2026 — la flèche de tri ne suivait pas l'URL
 
