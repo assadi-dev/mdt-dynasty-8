@@ -187,7 +187,7 @@ besoin, jamais de dossier vide.
   son rôle.
 - **Admin** est le seul rôle système, au-dessus de tout ; le dernier Admin ne peut être ni
   supprimé ni rétrogradé.
-- **Patron** : rôle seedé par défaut avec le **contrôle total** (`resource:*`) de chaque ressource (sauf ce que le système se réserve : `transaction-stats:populate`, `import:run`, `audit-log:delete|purge|restore`), gérable comme les autres rôles de rang inférieur ; `seedDefaults` ne modifie jamais un Patron déjà créé, et `completeDefaultPermissions` (appelée par `pnpm db:seed`) se borne à lui **ajouter** le contrôle total des ressources sur lesquelles il n'a encore aucune ligne (une page ajoutée au catalogue depuis sa création), sans rien retirer ni redéfinir ; même règle pour le Manageur et l'Employé, jamais pour l'Admin ni les rôles `custom`.
+- **Patron** : rôle seedé par défaut avec le **contrôle total** (`resource:*`) de chaque ressource (sauf ce que le système se réserve : `transaction-stats:populate`, `import:run`, `audit-log:delete|purge|restore` ; et sauf les ressources à accorder depuis la page Rôles, `OPT_IN_RESOURCES` : `mcp`, que seul le rôle système a d'office), gérable comme les autres rôles de rang inférieur ; `seedDefaults` ne modifie jamais un Patron déjà créé, et `completeDefaultPermissions` (appelée par `pnpm db:seed`) se borne à lui **ajouter** le contrôle total des ressources sur lesquelles il n'a encore aucune ligne (une page ajoutée au catalogue depuis sa création), sans rien retirer ni redéfinir ; même règle pour le Manageur et l'Employé, jamais pour l'Admin ni les rôles `custom`.
   **Gérer les rôles (décidé le 24/11/2026)** : `role:create`, `role:update` et `role:delete` s'accordent comme toute autre action ; qui les possède crée, modifie et supprime les rôles de rang inférieur au sien, **rôles par défaut compris** (seul l'Admin, rôle système, n'est jamais modifié ni supprimé). Un rôle ne se supprime que s'il **n'a plus aucun membre** (409 sinon, pas de réaffectation : on attribue d'abord un autre rôle à ses membres depuis les Comptes). Le nom d'un rôle par défaut ne se change pas (le seed le retrouve par son nom).
 - **Manageur** : rôle seedé par défaut (rang 2, entre le Patron et l'Employé), mêmes permissions de
   départ que l'Employé, gérable selon le rang comme tout rôle.
@@ -228,8 +228,8 @@ besoin, jamais de dossier vide.
   catalogue sans ligne en base ; seules les actions de `SYSTEM_ONLY_PERMISSIONS` lui sont réservées.
 - **Assistants IA (MCP)** : `POST /api/mcp`, jeton OAuth vérifié par `requireMcpAuth` ; son `sub` passe dans
   `AccountsServicesImpl.runAsUser`, que `getCurrentUser` lit à la place du cookie (mêmes contrôles : compte archivé,
-  suspendu, rôle). Les actions sensibles du compte exigent toujours le cookie. Page d'autorisation `/autorisation`. Un employé génère un jeton à son nom
-  (de 1 h à 12 mois, ou « Jamais » = 10 ans) dans « Mon profil › MCP » (`POST /api/v1/mcp-token`, `account.mcp-token-created`).
+  suspendu, rôle). Les actions sensibles du compte exigent toujours le cookie. Page d'autorisation `/autorisation`. Un employé qui a `mcp:read` génère un jeton à son nom
+  (de 1 h à 12 mois, ou « Jamais » = 10 ans) dans « Mon profil › MCP » (`POST /api/v1/mcp-token`, `account.mcp-token-created`) ; sans elle, l'onglet est masqué.
 - **Vérification des droits** : uniquement dans les `services.ts`, via
   `AccountsServicesImpl.requireUser()` / `requirePermission("resource:action")`, qui lèvent
   `UnauthenticatedError` (401) ou `ForbiddenError` (403).

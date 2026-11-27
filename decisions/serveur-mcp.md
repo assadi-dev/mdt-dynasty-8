@@ -101,8 +101,11 @@ Une carte « Jeton MCP » dans l'onglet **MCP** de Mon profil laisse un employé
   de l'API pour le navigateur, avec ou sans `/api` selon les fichiers) alors que l'audience du jeton, elle, est `MCP_RESOURCE` : une adresse affichée
   autre que celle-là ferait refuser le jeton. `endpointUrl` est publique (déjà annoncée par `/.well-known/oauth-protected-resource`), sans session.
   La carte prend **toute la largeur** de l'onglet (une seule colonne).
-- **Aucune permission propre** : c'est un accès à son propre compte (`requireUser`), avec **les droits de son rôle, ni plus ni moins**.
-  La session est vérifiée avant la saisie.
+- **Permission `mcp:read`** (27/11/2026) : elle montre l'onglet **et** `createToken` l'exige (`requirePermission`, 403 sinon). Aucun rôle
+  par défaut ne la reçoit (`OPT_IN_RESOURCES`, cf. `rbac.md`) : seul le rôle système l'a tant qu'on ne l'accorde pas depuis la page Rôles.
+  Le jeton garde **les droits du rôle, ni plus ni moins**. Les droits sont vérifiés avant la saisie.
+- **Ce que `mcp:read` ne couvre pas** : `POST /api/mcp` et le parcours OAuth (`/autorisation`) restent ouverts à tout compte actif, et un
+  jeton déjà généré reste valable jusqu'à son expiration, même sans la permission.
 - **Pas de mot de passe redemandé** (choix de la personne qui pilote le projet). Conséquence connue : quelqu'un qui détient une session
   ouverte peut générer un jeton qui **survit à « Se déconnecter de tous les appareils »** jusqu'à son expiration, **jusqu'à 10 ans pour « Jamais »**. À
   reconsidérer si le serveur devient public : un champ mot de passe dans la carte, comme la suppression du compte.
@@ -150,7 +153,7 @@ consignés** (adresse publique utilisée, mode d'enregistrement de ChatGPT, offr
 
 ## Points ouverts
 
-- Qui peut utiliser le MCP : tout compte avec `client:read` / `transaction:read`, ou une permission dédiée ?
+- Faut-il exiger `mcp:read` aussi sur le serveur (`POST /api/mcp`, page `/autorisation`) ? Elle ne garde aujourd'hui que le jeton personnel.
 - Journal d'audit des appels de l'assistant (les lectures ne sont pas journalisées aujourd'hui) ; retrait d'un accès (liste et révocation des consentements).
 - Accès limités (scopes propres au MCP) ; limitation de débit de la route ; données partagées avec le fournisseur du modèle (noms, téléphones des
   clients ; ni IBAN ni données d'employés en v1).
