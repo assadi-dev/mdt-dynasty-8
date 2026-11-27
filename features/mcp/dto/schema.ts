@@ -220,8 +220,8 @@ export type McpListClientTransactionsInput = z.infer<
 export const mcpGetFilterOptionsInputSchema = z.object({})
 
 // Le jeton d'accès MCP qu'un employé génère pour lui-même (Mon profil › MCP), à coller dans un client MCP (en-tête
-// `Authorization: Bearer …`). Un jeton ne se révoque pas avant son expiration : seul l'archivage ou la suspension du compte le coupe
-// (`AccountsServicesImpl.getCurrentUser`).
+// `Authorization: Bearer …`). Un jeton ne se révoque pas un à un avant son expiration : l'archivage ou la suspension du compte
+// (`AccountsServicesImpl.getCurrentUser`) et le retrait de `mcp:read` à son rôle (`McpServicesImpl.handle`) le coupent.
 //
 // Les durées proposées, en heures : 1 h, 8 h, 24 h, 30 jours (720), 6 mois (180 jours, 4 320) et 12 mois (365 jours, 8 760), puis « jamais ».
 // « Jamais » vaut **10 ans** : un jeton sans `exp` est mal accepté par les bibliothèques de vérification, et 10 ans reste avant le

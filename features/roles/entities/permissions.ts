@@ -80,8 +80,8 @@ export const PERMISSION_CATALOG = {
   // La reprise des données de la V1 (feature `imports/`) : `run` écrit l'historique d'une autre source (dates, vendeur,
   // prix figés), ce qu'aucune route ordinaire ne permet. Réservée au système (`SYSTEM_ONLY_PERMISSIONS`).
   import: ["run"],
-  // Les assistants IA (feature `mcp/`) : `read` montre l'onglet « MCP » de Mon profil et permet d'y générer un jeton
-  // d'accès à son nom. Aucun rôle par défaut ne la reçoit (`OPT_IN_RESOURCES`).
+  // Les assistants IA (feature `mcp/`) : `read` ouvre tout l'accès au serveur MCP (`POST /api/mcp`, la page `/autorisation`,
+  // l'onglet « MCP » de Mon profil et son jeton d'accès). Aucun rôle par défaut ne la reçoit (`OPT_IN_RESOURCES`).
   mcp: ["read"],
 } as const
 

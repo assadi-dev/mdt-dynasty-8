@@ -15,9 +15,13 @@ export const CONSENT = {
   } as Record<string, string>,
   // Ce que l'accès donne vraiment : les outils du serveur MCP, en lecture seule.
   data: "Lire les clients et les transactions de l'agence que votre rôle vous permet de voir. Aucune modification n'est possible.",
+  // Le compte n'a pas `mcp:read` : il n'a rien à autoriser.
+  forbidden:
+    "Votre rôle ne donne pas accès aux assistants IA. Demandez à un administrateur de lui accorder la permission « MCP ».",
   button: {
     allow: "Autoriser",
     deny: "Refuser",
+    back: "Revenir à l'application",
   },
   error: {
     title: "Réponse impossible",

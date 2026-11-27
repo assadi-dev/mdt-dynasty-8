@@ -228,8 +228,10 @@ besoin, jamais de dossier vide.
   catalogue sans ligne en base ; seules les actions de `SYSTEM_ONLY_PERMISSIONS` lui sont réservées.
 - **Assistants IA (MCP)** : `POST /api/mcp`, jeton OAuth vérifié par `requireMcpAuth` ; son `sub` passe dans
   `AccountsServicesImpl.runAsUser`, que `getCurrentUser` lit à la place du cookie (mêmes contrôles : compte archivé,
-  suspendu, rôle). Les actions sensibles du compte exigent toujours le cookie. Page d'autorisation `/autorisation`. Un employé qui a `mcp:read` génère un jeton à son nom
-  (de 1 h à 12 mois, ou « Jamais » = 10 ans) dans « Mon profil › MCP » (`POST /api/v1/mcp-token`, `account.mcp-token-created`) ; sans elle, l'onglet est masqué.
+  suspendu, rôle). Les actions sensibles du compte exigent toujours le cookie. Page d'autorisation `/autorisation`. **Tout l'accès demande `mcp:read`** (le rôle
+  système l'a d'office), vérifiée à chaque requête dans `McpServicesImpl.handle` (403 sinon, jetons déjà émis compris) ; `/autorisation` ne propose alors que de
+  revenir à l'application. Qui l'a génère un jeton à son nom (de 1 h à 12 mois, ou « Jamais » = 10 ans) dans « Mon profil › MCP » (`POST /api/v1/mcp-token`,
+  `account.mcp-token-created`) ; sans elle, l'onglet est masqué.
 - **Vérification des droits** : uniquement dans les `services.ts`, via
   `AccountsServicesImpl.requireUser()` / `requirePermission("resource:action")`, qui lèvent
   `UnauthenticatedError` (401) ou `ForbiddenError` (403).

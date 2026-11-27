@@ -11,10 +11,10 @@ vi.mock("../services/consent", () => ({ answerConsentApi }))
 // Le toast d'erreur passe par le composant de toasts, hors sujet ici.
 vi.mock("@/lib/toaster", () => ({ toast: { error: vi.fn() } }))
 
-function renderPage(scope: string | undefined) {
+function renderPage(scope: string | undefined, canAllow = true) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
-      <AutorisationPageClient scope={scope} />
+      <AutorisationPageClient scope={scope} canAllow={canAllow} />
     </QueryClientProvider>
   )
 }
@@ -57,6 +57,24 @@ describe("page d'autorisation d'un assistant IA", () => {
     await waitFor(() =>
       expect(answerConsentApi).toHaveBeenCalledWith(false, "openid")
     )
+  })
+
+  test("sans mcp:read : le motif, ni liste des accès ni « Autoriser »", () => {
+    renderPage("openid profile", false)
+    expect(screen.getByRole("alert")).toHaveTextContent(CONSENT.forbidden)
+    expect(screen.queryByText(CONSENT.data)).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: CONSENT.button.allow })
+    ).not.toBeInTheDocument()
+  })
+
+  test("sans mcp:read, revenir à l'application répond non", async () => {
+    renderPage("openid", false)
+    fireEvent.click(screen.getByRole("button", { name: CONSENT.button.back }))
+    await waitFor(() =>
+      expect(answerConsentApi).toHaveBeenCalledWith(false, "openid")
+    )
+    expect(answerConsentApi).toHaveBeenCalledTimes(1)
   })
 
   test("les deux boutons se bloquent pendant la réponse : pas de double clic", async () => {
