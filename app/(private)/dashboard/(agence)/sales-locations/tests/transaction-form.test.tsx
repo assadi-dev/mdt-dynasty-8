@@ -1203,6 +1203,40 @@ describe("modification", () => {
     ).not.toBeInTheDocument()
   })
 
+  test("sans les listes de choix (droits manquants), le statut se modifie quand même", async () => {
+    for (const list of [
+      fetchClients,
+      fetchProperties,
+      fetchTypes,
+      fetchTaxes,
+    ]) {
+      list.mockRejectedValue(new Conflict("Accès refusé."))
+    }
+    renderPage()
+    const rows = await screen.findByRole("table", {
+      name: TRANSACTION.table.label,
+    })
+    await within(rows).findByText("Eli House")
+    fireEvent.click(
+      within(rows).getByRole("button", {
+        name: new RegExp(LIST.table.actions),
+      })
+    )
+    press(
+      await screen.findByRole("menuitem", {
+        name: TRANSACTION.rowAction.edit,
+      })
+    )
+    await dialog()
+    await screen.findByText(T.taxes.loadError)
+
+    await goTo("transaction")
+    await select(T.status.label, TRANSACTION.status.terminated)
+    await goTo("summary")
+
+    expect(await save()).toEqual(["s1", { status: "terminated" }])
+  })
+
   test("un champ vidé à une étape sautée ramène à elle", async () => {
     await openEditModal()
     await goTo("transaction")
