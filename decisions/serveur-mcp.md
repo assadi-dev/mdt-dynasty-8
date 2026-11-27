@@ -124,6 +124,25 @@ Une carte « Jeton MCP » dans l'onglet **MCP** de Mon profil laisse un employé
   du rôle « Employé », accès coupé à l'archivage, aucune trace du jeton dans le journal) et tests de la route et de la carte.
   **Route HTTP et carte dans un navigateur : non vérifiées en direct** (le serveur de dev gardait une ancienne version du module).
 
+## Jeton plus court (reporté)
+
+Demandé le 27/11/2026, **reporté : on y reviendra plus tard**. Rien n'est codé, aucune migration ; ce qui suit est une proposition, à
+valider avant de commencer.
+
+- **Constat** : le jeton personnel est un JWT d'environ 490 caractères. Retirer `jti` et `scope` et raccourcir `azp` ne descend qu'à environ 380
+  (estimations calculées avec une adresse locale). Le JWT ne se convertit pas en une valeur courte (il porte le compte, l'expiration et la
+  signature), et 32 **bits** (environ 4,3 milliards de valeurs) se devineraient par force brute.
+- **Proposition** : un jeton aléatoire, `d8_` suivi de 32 **octets** en base64url, soit 46 caractères.
+  - Table `mcp_tokens` : compte (supprimé avec lui), empreinte SHA-256 (unique), expiration, date de création. Le jeton n'est jamais enregistré.
+  - `createToken` écrit l'empreinte et rend le jeton une fois ; durées (« Jamais » comprise), `mcp:read` et journal d'audit inchangés.
+  - `POST /api/mcp` : un jeton `d8_` est cherché en base, tout autre passe par `requireMcpAuth` (OAuth, jetons déjà émis, `mcp:dev-token`) ;
+    les refus pour compte archivé, suspendu ou sans `mcp:read` restent les mêmes.
+- **Plutôt que `@better-auth/api-key`** (documentation lue le 27/11/2026) : par défaut, la durée est bornée de 1 à 365 jours (1 h, 8 h et
+  « Jamais » en sortent) et la limitation de débit est active ; réglable, mais une dépendance de plus pour un besoin simple.
+- **Effet de bord** : supprimer la ligne révoque le jeton, ce qui est impossible aujourd'hui. Aucun bouton prévu.
+- **À la reprise** : attendre un « go », puis brancher (`feat/jeton-mcp-court`) depuis `dev`, une fois `mcp:read` fusionnée (PR #75), sinon
+  depuis `feat/permission-mcp`.
+
 ## Essayer en local
 
 Le serveur de dev tourne (`pnpm dev`) et `.mcp.json` porte deux entrées, que Claude Code propose d'approuver au prochain lancement de `claude`
@@ -160,6 +179,7 @@ consignés** (adresse publique utilisée, mode d'enregistrement de ChatGPT, offr
 
 ## Points ouverts
 
+- Jeton personnel plus court : reporté (voir « Jeton plus court »).
 - Journal d'audit des appels de l'assistant (les lectures ne sont pas journalisées aujourd'hui) ; retrait d'un accès (liste et révocation des consentements).
 - Accès limités (scopes propres au MCP) ; limitation de débit de la route ; données partagées avec le fournisseur du modèle (noms, téléphones des
   clients ; ni IBAN ni données d'employés en v1).
