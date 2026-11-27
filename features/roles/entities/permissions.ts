@@ -81,8 +81,10 @@ export const PERMISSION_CATALOG = {
   // prix figés), ce qu'aucune route ordinaire ne permet. Réservée au système (`SYSTEM_ONLY_PERMISSIONS`).
   import: ["run"],
   // Les assistants IA (feature `mcp/`) : `read` ouvre tout l'accès au serveur MCP (`POST /api/mcp`, la page `/autorisation`,
-  // l'onglet « MCP » de Mon profil et son jeton d'accès). Aucun rôle par défaut ne la reçoit (`OPT_IN_RESOURCES`).
-  mcp: ["read"],
+  // l'onglet « MCP » de Mon profil et son jeton d'accès). `write` permet en plus à l'assistant d'appeler les outils qui
+  // modifient des données (le statut des locations et ventes) : la permission de la donnée modifiée (`transaction:update`)
+  // reste exigée. Aucun rôle par défaut ne les reçoit (`OPT_IN_RESOURCES`).
+  mcp: ["read", "write"],
 } as const
 
 export type Resource = keyof typeof PERMISSION_CATALOG

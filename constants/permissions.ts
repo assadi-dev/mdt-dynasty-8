@@ -109,6 +109,8 @@ const ACTION_LABELS: Record<string, string> = {
   restore: "Restaurer",
   populate: "Peupler",
   run: "Lancer",
+  // `mcp:write` : les outils de l'assistant IA qui modifient des données.
+  write: "Modifier des données",
 }
 
 const ACTION_LABEL_OVERRIDES: Partial<Record<Permission, string>> = {
