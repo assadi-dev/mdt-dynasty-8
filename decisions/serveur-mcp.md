@@ -101,14 +101,22 @@ Une carte « Jeton MCP » dans l'onglet **MCP** de Mon profil laisse un employé
   de l'API pour le navigateur, avec ou sans `/api` selon les fichiers) alors que l'audience du jeton, elle, est `MCP_RESOURCE` : une adresse affichée
   autre que celle-là ferait refuser le jeton. `endpointUrl` est publique (déjà annoncée par `/.well-known/oauth-protected-resource`), sans session.
   La carte prend **toute la largeur** de l'onglet (une seule colonne).
-- **Aucune permission propre** : c'est un accès à son propre compte (`requireUser`), avec **les droits de son rôle, ni plus ni moins**.
-  La session est vérifiée avant la saisie.
+- **Permission `mcp:read` : elle commande tout l'accès** (27/11/2026). Aucun rôle par défaut ne la reçoit (`OPT_IN_RESOURCES`, cf.
+  `rbac.md`) : seul le **rôle système** l'a d'office, sans ligne en base, tant qu'on ne l'accorde pas depuis la page Rôles. Le jeton garde
+  ensuite **les droits du rôle, ni plus ni moins** : chaque outil exige en plus le droit de la donnée qu'il lit.
+  - **`POST /api/mcp`** : `McpServicesImpl.handle` l'exige à **chaque requête**, d'où que vienne le jeton (OAuth, « Mon profil », `pnpm
+    mcp:dev-token`) : **403** sans elle, **401** pour un compte archivé ou suspendu (auparavant, le protocole répondait et chaque outil
+    refusait). Retirer le droit coupe donc aussi les jetons déjà émis ; le rendre les réactive jusqu'à leur expiration.
+  - **`/autorisation`** : sans elle, la page affiche le motif et ne propose que « Revenir à l'application » (qui reçoit un refus). C'est un
+    affichage : le serveur d'autorisation peut encore émettre un jeton (consentement déjà donné, appel direct), inutilisable sur `/api/mcp`.
+  - **« Mon profil »** : elle montre l'onglet et `createToken` l'exige (403 sinon). Les droits sont vérifiés avant la saisie.
 - **Pas de mot de passe redemandé** (choix de la personne qui pilote le projet). Conséquence connue : quelqu'un qui détient une session
   ouverte peut générer un jeton qui **survit à « Se déconnecter de tous les appareils »** jusqu'à son expiration, **jusqu'à 10 ans pour « Jamais »**. À
   reconsidérer si le serveur devient public : un champ mot de passe dans la carte, comme la suppression du compte.
-- **Pas de révocation** : un jeton est un JWT sans état ; seuls l'archivage ou la suspension du compte le coupent (vérifié : accès refusé
-  tout de suite, jeton encore valide), ou la rotation des clés de signature (`jwks`), qui invalide **tous** les jetons d'un coup. Avec des durées
-  longues (6 mois, 12 mois, « Jamais »), un jeton perdu reste donc exploitable jusqu'à l'archivage du compte. Une liste de jetons et une révocation demanderaient une table : non faites.
+- **Pas de révocation un à un** : un jeton est un JWT sans état ; l'archivage ou la suspension du compte (vérifié : accès refusé
+  tout de suite, jeton encore valide) et le retrait de `mcp:read` à son rôle (27/11/2026) le coupent, ainsi que la rotation des clés de
+  signature (`jwks`), qui invalide **tous** les jetons d'un coup. Avec des durées longues (6 mois, 12 mois, « Jamais »), un jeton perdu
+  reste donc exploitable tant que le compte garde son accès (toujours, pour un rôle système, jusqu'à l'archivage du compte). Une liste de jetons et une révocation demanderaient une table : non faites.
 - **Journal d'audit** : `account.mcp-token-created` (« Jeton MCP généré », ressource `account`, catégorie `account`, événement), sans le
   jeton ni la durée (la ligne ne dit donc pas si le jeton est permanent : à ajouter dans le `context` si le journal doit le montrer). La clé commence par sa ressource (règle du catalogue) : ce n'est donc pas `mcp.token-created`, qui aurait demandé une
   ressource `mcp` entière dans le journal. La ligne n'est écrite qu'**après** la signature.
@@ -116,10 +124,31 @@ Une carte « Jeton MCP » dans l'onglet **MCP** de Mon profil laisse un employé
   du rôle « Employé », accès coupé à l'archivage, aucune trace du jeton dans le journal) et tests de la route et de la carte.
   **Route HTTP et carte dans un navigateur : non vérifiées en direct** (le serveur de dev gardait une ancienne version du module).
 
+## Jeton plus court (reporté)
+
+Demandé le 27/11/2026, **reporté : on y reviendra plus tard**. Rien n'est codé, aucune migration ; ce qui suit est une proposition, à
+valider avant de commencer.
+
+- **Constat** : le jeton personnel est un JWT d'environ 490 caractères. Retirer `jti` et `scope` et raccourcir `azp` ne descend qu'à environ 380
+  (estimations calculées avec une adresse locale). Le JWT ne se convertit pas en une valeur courte (il porte le compte, l'expiration et la
+  signature), et 32 **bits** (environ 4,3 milliards de valeurs) se devineraient par force brute.
+- **Proposition** : un jeton aléatoire, `d8_` suivi de 32 **octets** en base64url, soit 46 caractères.
+  - Table `mcp_tokens` : compte (supprimé avec lui), empreinte SHA-256 (unique), expiration, date de création. Le jeton n'est jamais enregistré.
+  - `createToken` écrit l'empreinte et rend le jeton une fois ; durées (« Jamais » comprise), `mcp:read` et journal d'audit inchangés.
+  - `POST /api/mcp` : un jeton `d8_` est cherché en base, tout autre passe par `requireMcpAuth` (OAuth, jetons déjà émis, `mcp:dev-token`) ;
+    les refus pour compte archivé, suspendu ou sans `mcp:read` restent les mêmes.
+- **Plutôt que `@better-auth/api-key`** (documentation lue le 27/11/2026) : par défaut, la durée est bornée de 1 à 365 jours (1 h, 8 h et
+  « Jamais » en sortent) et la limitation de débit est active ; réglable, mais une dépendance de plus pour un besoin simple.
+- **Effet de bord** : supprimer la ligne révoque le jeton, ce qui est impossible aujourd'hui. Aucun bouton prévu.
+- **À la reprise** : attendre un « go », puis brancher (`feat/jeton-mcp-court`) depuis `dev`, une fois `mcp:read` fusionnée (PR #75), sinon
+  depuis `feat/permission-mcp`.
+
 ## Essayer en local
 
 Le serveur de dev tourne (`pnpm dev`) et `.mcp.json` porte deux entrées, que Claude Code propose d'approuver au prochain lancement de `claude`
 (un `claude` déjà ouvert ne relit pas le fichier : le relancer) :
+
+Le compte utilisé par l'une ou l'autre entrée doit avoir **`mcp:read`** (un rôle système l'a d'office), sinon `/api/mcp` répond 403.
 
 1. **Une fois** : `pnpm mcp:dev-client` crée le client OAuth de développement (`dynasty8-dev-claude-code`, public, PKCE) lié à la ressource MCP.
    Idempotent. **Refusé hors d'une base locale** (`database/dev/mcp-dev.ts` lit l'hôte de `DATABASE_URL`).
@@ -150,7 +179,7 @@ consignés** (adresse publique utilisée, mode d'enregistrement de ChatGPT, offr
 
 ## Points ouverts
 
-- Qui peut utiliser le MCP : tout compte avec `client:read` / `transaction:read`, ou une permission dédiée ?
+- Jeton personnel plus court : reporté (voir « Jeton plus court »).
 - Journal d'audit des appels de l'assistant (les lectures ne sont pas journalisées aujourd'hui) ; retrait d'un accès (liste et révocation des consentements).
 - Accès limités (scopes propres au MCP) ; limitation de débit de la route ; données partagées avec le fournisseur du modèle (noms, téléphones des
   clients ; ni IBAN ni données d'employés en v1).

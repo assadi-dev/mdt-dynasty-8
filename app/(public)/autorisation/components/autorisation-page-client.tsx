@@ -11,10 +11,40 @@ import { useConsent } from "../hooks/use-consent"
 type AutorisationPageClientProps = {
   // Les accès demandés, séparés par des espaces (le paramètre `scope` de l'adresse).
   scope: string | undefined
+  // `mcp:read` : sans elle, aucun accès à accorder, seulement le retour à l'application (qui reçoit un refus).
+  canAllow: boolean
 }
 
-export function AutorisationPageClient({ scope }: AutorisationPageClientProps) {
+export function AutorisationPageClient({
+  scope,
+  canAllow,
+}: AutorisationPageClientProps) {
   const consent = useConsent()
+
+  if (!canAllow) {
+    return (
+      <div className="flex flex-col gap-6">
+        <p
+          role="alert"
+          className="rounded-md border border-destructive/30 bg-destructive/10 px-3.5 py-3 text-sm text-danger-text"
+        >
+          {CONSENT.forbidden}
+        </p>
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={consent.isPending}
+            onClick={() => consent.mutate({ accept: false, scope })}
+          >
+            {consent.isPending && <LoaderSpinner />}
+            {CONSENT.button.back}
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
   const scopes = (scope ?? "").split(" ").filter(Boolean)
   const items = [
     ...scopes.map((name) => CONSENT.scopes[name] ?? name),

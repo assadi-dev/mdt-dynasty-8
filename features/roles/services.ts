@@ -16,6 +16,7 @@ import {
   collapsePermissions,
   expandPermissions,
   isSystemOnlyPermission,
+  OPT_IN_RESOURCES,
   PERMISSION_KEYS,
   RENAMED_RESOURCES,
   resourceOf,
@@ -48,12 +49,13 @@ const ENTRY_GRADE_PERMISSIONS: readonly ActionPermission[] = [
 ]
 
 // Le Patron a le **contrôle total** (`resource:*`) de chaque ressource du catalogue : une action qu'une feature
-// ajoutera plus tard lui est accordée sans nouvelle ligne en base (« Locations - Ventes » : `transaction:*`). Seule
-// exception, ce que le système se réserve (`SYSTEM_ONLY_PERMISSIONS`) : une ressource qui en emporterait une
-// (`audit-log:*`, `import:*`) n'a que ses autres actions, une à une. `role:*` en fait désormais partie du contrôle
-// total : le Patron d'une base neuve gère les rôles de rang inférieur, suppression comprise.
+// ajoutera plus tard lui est accordée sans nouvelle ligne en base (« Locations - Ventes » : `transaction:*`). Deux
+// exceptions : ce que le système se réserve (`SYSTEM_ONLY_PERMISSIONS` : une ressource qui en emporterait une,
+// `audit-log:*`, `import:*`, n'a que ses autres actions, une à une) et les ressources à accorder depuis la page Rôles
+// (`OPT_IN_RESOURCES`). `role:*` fait désormais partie du contrôle total : le Patron d'une base neuve gère les rôles de
+// rang inférieur, suppression comprise.
 function patronPermissionsFactory(): Permission[] {
-  return collapsePermissions([
+  const permissions = collapsePermissions([
     ...WILDCARD_PERMISSIONS.filter(
       (wildcard) => !isSystemOnlyPermission(wildcard)
     ),
@@ -63,6 +65,9 @@ function patronPermissionsFactory(): Permission[] {
         isSystemOnlyPermission(wildcardOf(resourceOf(action)))
     ),
   ])
+  return permissions.filter(
+    (permission) => !OPT_IN_RESOURCES.includes(resourceOf(permission))
+  )
 }
 
 const DEFAULT_ROLE_PERMISSIONS: Record<DefaultRoleKey, readonly Permission[]> =

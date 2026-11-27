@@ -57,7 +57,11 @@ const MCP_URL = "https://dynasty8.test/api/mcp"
 
 let onUrlUpdate: ReturnType<typeof vi.fn<(event: UrlUpdateEvent) => void>>
 
-function renderTabs(searchParams = "", canReadActivities = true) {
+function renderTabs(
+  searchParams = "",
+  canReadActivities = true,
+  canReadMcp = true
+) {
   return render(
     <NuqsTestingAdapter searchParams={searchParams} onUrlUpdate={onUrlUpdate}>
       <ProfileTabs
@@ -68,6 +72,7 @@ function renderTabs(searchParams = "", canReadActivities = true) {
         passwordAgeLabel="Jamais modifié depuis la création du compte."
         isAdmin={false}
         canReadActivities={canReadActivities}
+        canReadMcp={canReadMcp}
         mcpUrl={MCP_URL}
       />
     </NuqsTestingAdapter>
@@ -208,7 +213,19 @@ test("la carte du jeton n'est plus dans Préférences, et n'est montée qu'à l'
   ).not.toBeInTheDocument()
 })
 
-test("l'onglet MCP est ouvert à tous, même sans audit-log:read, et écrit `view=mcp` dans l'URL", async () => {
+test("sans mcp:read, l'onglet MCP n'existe pas, même demandé par l'URL", () => {
+  renderTabs("?view=mcp", true, false)
+  expect(screen.queryByRole("tab", { name: "MCP" })).not.toBeInTheDocument()
+  expect(
+    screen.queryByRole("region", { name: "Jeton MCP" })
+  ).not.toBeInTheDocument()
+  expect(screen.queryByText(MCP_URL)).not.toBeInTheDocument()
+  expect(
+    screen.getByRole("tab", { name: "Informations personnelles" })
+  ).toHaveAttribute("aria-selected", "true")
+})
+
+test("l'onglet MCP ne dépend pas d'audit-log:read, et écrit `view=mcp` dans l'URL", async () => {
   renderTabs("", false)
   fireEvent.click(screen.getByRole("tab", { name: "MCP" }))
   await waitFor(() => expect(onUrlUpdate).toHaveBeenCalledTimes(1))

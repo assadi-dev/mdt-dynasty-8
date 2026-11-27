@@ -80,6 +80,9 @@ export const PERMISSION_CATALOG = {
   // La reprise des données de la V1 (feature `imports/`) : `run` écrit l'historique d'une autre source (dates, vendeur,
   // prix figés), ce qu'aucune route ordinaire ne permet. Réservée au système (`SYSTEM_ONLY_PERMISSIONS`).
   import: ["run"],
+  // Les assistants IA (feature `mcp/`) : `read` ouvre tout l'accès au serveur MCP (`POST /api/mcp`, la page `/autorisation`,
+  // l'onglet « MCP » de Mon profil et son jeton d'accès). Aucun rôle par défaut ne la reçoit (`OPT_IN_RESOURCES`).
+  mcp: ["read"],
 } as const
 
 export type Resource = keyof typeof PERMISSION_CATALOG
@@ -129,6 +132,11 @@ export const SYSTEM_ONLY_PERMISSIONS: readonly ActionPermission[] = [
   "audit-log:purge",
   "audit-log:restore",
 ]
+
+// Les ressources qu'aucun rôle par défaut ne reçoit au seed, Patron compris : seul le rôle système les a tant
+// qu'elles n'ont pas été accordées depuis la page Rôles. Contrairement à `SYSTEM_ONLY_PERMISSIONS`, elles s'accordent
+// comme les autres.
+export const OPT_IN_RESOURCES: readonly Resource[] = ["mcp"]
 
 export function isWildcard(
   permission: Permission

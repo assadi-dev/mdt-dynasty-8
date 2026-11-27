@@ -6,6 +6,7 @@ import { CONSENT } from "@/constants/consent"
 import { APP_PAGES } from "@/core/page-and-routes"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import { McpServicesImpl } from "@/features/mcp/services"
+import { RolesServicesImpl } from "@/features/roles/services"
 import { NO_INDEX_METADATA } from "@/lib/no-index-metadata"
 import { generateTitleMetadata, type PageProps } from "@/lib/page-metadata"
 import { ROUTES } from "@/lib/routes"
@@ -27,7 +28,14 @@ export function generateMetadata(): Metadata {
 export default async function AutorisationPage({ searchParams }: PageProps) {
   const { client_id: clientId, scope } = await searchParams
   // Sans compte actif, la demande ne peut pas aboutir : retour à la connexion.
-  if (!(await AccountsServicesImpl.getCurrentUser())) redirect(ROUTES.signIn)
+  const currentUser = await AccountsServicesImpl.getCurrentUser()
+  if (!currentUser) redirect(ROUTES.signIn)
+  // Sans `mcp:read` (le rôle système l'a d'office), la page ne propose que de revenir à l'application. La vraie
+  // barrière est `POST /api/mcp`, qui revérifie le droit à chaque requête.
+  const canAllow = RolesServicesImpl.hasPermission(
+    currentUser.role?.permissions ?? [],
+    "mcp:read"
+  )
 
   const client =
     typeof clientId === "string"
@@ -41,6 +49,7 @@ export default async function AutorisationPage({ searchParams }: PageProps) {
     >
       <AutorisationPageClient
         scope={typeof scope === "string" ? scope : undefined}
+        canAllow={canAllow}
       />
     </AuthShell>
   )
