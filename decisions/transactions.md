@@ -1,6 +1,6 @@
 # Locations et ventes (base de données)
 
-Table, feature serveur, routes API et liste (tableau, recherche, filtres, suppression) en place ; ni ajout ni modification · 26/10/2026 · `database/drizzle/schemas/transactions.ts` (migration `0019`, renommée en `0023`), `features/transactions/`, `app/api/v1/(transactions)/`
+Table, feature serveur, routes API, liste, ajout et correction en place · 26/10/2026, correction le 27/11/2026 · `database/drizzle/schemas/transactions.ts` (migration `0019`, renommée en `0023`), `features/transactions/`, `app/api/v1/(transactions)/`
 
 ## Renommage `sale_locations` → `transactions` (01/11/2026)
 
@@ -37,7 +37,8 @@ La table, la feature et la ressource RBAC s'appelaient « sale-locations » ; to
   poser dans les services de ces features.
 - **Vendeur = la fiche employé**, pas le compte : la fiche survit à un compte supprimé (archivée), l'historique garde son vendeur.
   Le vendeur est toujours l'employé connecté (aucun champ dans le formulaire) ; le service le lit de la session.
-- **Copies figées, pas des liens** : modifier ou supprimer une marge ou une taxe dans Marges et taxes ne change jamais une transaction passée.
+- **Copies figées, pas des liens** : modifier ou supprimer une marge ou une taxe dans Marges et taxes ne change jamais une transaction passée
+  (seule la **correction** de la transaction réécrit ses copies, cf. « Modification »).
   - `margin` (JSON, objet, **toujours présent**) : `{ name, value, operator }` — le nom du type de transaction, son pourcentage
     entier (20 pour 20 %) et son sens `increase` | `decrease`. Un pourcentage à 0 ne change pas le prix.
   - `taxes` (JSON, tableau, `[]` par défaut) : `[{ name, type, value }]` — les taxes cochées, dans l'ordre de la liste. Une taxe s'ajoute toujours
@@ -48,7 +49,7 @@ La table, la feature et la ressource RBAC s'appelaient « sale-locations » ; to
   - `commercialMode` : copie du mode du type (`rental` | `sale`) — le loyer ou le prix de vente du bien est la base.
   - Les types TypeScript du JSON (`TransactionMarginJson`, `TransactionTaxJson`) sont définis dans le schéma, comme
     `PropertyMapViewJson` ; le schéma Zod de la feature les validera.
-  - **Taux et montants figés** : l'employé ne change ni un pourcentage ni un montant fixe pour une transaction donnée ; seul le prix de base se négocie.
+  - **Taux et montants figés** : l'employé ne saisit jamais un pourcentage ni un montant fixe ; il choisit un type et des taxes, et négocie le prix de base.
 - **Prix** (entiers, en dollars) : `basePrice` = le prix de départ (celui du bien selon le mode, ou le prix négocié saisi à l'étape 2) ;
   `total` = `basePrice` + marge (`adjustPrice`) + chaque taxe (`taxAmount`) : **un pourcentage se calcule sur le prix après marge** (jamais sur
   le total ni sur une autre taxe), **un montant fixe s'ajoute tel quel**, quel que soit le prix ; arrondi au dollar (`lib/price-adjustment.ts`).
@@ -89,9 +90,27 @@ La table, la feature et la ressource RBAC s'appelaient « sale-locations » ; to
   `property:read`** (`ENTRY_GRADE_PERMISSIONS`) : tant que l'Admin ne leur accorde pas `transaction:create`, `transaction-type:read` et `tax:read`,
   ils ne peuvent pas enregistrer de transaction. **Le seed ne touche jamais un rôle existant** (hors conversion des clés renommées) : un Patron déjà créé n'a pas forcément `transaction:*`
   (une base neuve le lui donne, avec le contrôle total de toutes les ressources depuis le 27/10/2026 ; l'Admin l'a par construction).
-- **Modification** (`update`, `transaction:update`) : seulement le **statut**, `keyCount`, `keyNumber` et `invoiceNumber` (`null` ou vide
-  l'efface). Le client, le bien, le type, le prix, la marge et les taxes sont **figés** : un prix faux se corrige en supprimant la transaction
-  et en la refaisant. Les champs de prix, de marge ou de taxes sont ignorés ; s'il ne reste rien d'autre, la réponse est « Aucune modification à enregistrer. ».
+- **Modification** (`update`, `transaction:update`), **tout se corrige depuis le 27/11/2026** (avant : statut, clés et facture seuls, un prix faux
+  imposait de supprimer et refaire) : `status`, `keyCount`, `keyNumber`, `invoiceNumber` (`null` ou vide l'efface), et `clientId`, `propertyId`,
+  `transactionTypeId`, `basePrice` (≥ 1), `taxIds`, `keptTaxes`. **Jamais le vendeur ni la date** ; le total, la marge et les taux ne se saisissent
+  pas (ignorés ; s'il ne reste rien d'autre : « Aucune modification à enregistrer. »). Seuls les champs envoyés changent (`correctionFactory`) :
+  - **Ce qui ne change pas garde sa copie ; ce qui est nouveau prend les valeurs d'aujourd'hui.** Le même type garde sa marge enregistrée ; un
+    autre type copie la sienne (et son mode). Une valeur renvoyée à l'identique ne relit rien et n'écrit rien.
+  - **Taxes** : `keptTaxes` reprend celles déjà sur la transaction (contenu `{ name, type, value }`, chacune une fois ; deux taxes identiques se
+    gardent une par une ; une taxe absente de la transaction : 400 « Taxe introuvable. »), `taxIds` celles qu'on ajoute, au taux du jour. Envoyer l'un
+    des deux remplace la liste (l'autre absent : vide), aucun : elle ne bouge pas. Résultat : les gardées dans leur ordre, puis les ajoutées.
+    Le contenu, et non le rang, désigne une taxe gardée : une modification concurrente ne fait pas garder la mauvaise (2 transactions de la base
+    locale portent deux taxes du même nom, d'autres des taxes disparues de Marges et taxes).
+  - **Bien** : relu seulement s'il change, ou si la transaction passe de la location à la vente (ou l'inverse). Un **nouveau** bien doit être
+    disponible et se commercialiser ainsi (mêmes refus qu'à la création) ; le bien de la transaction, lui, peut être indisponible (loué par elle).
+  - **Prix** : `basePrice` s'il est envoyé ; sinon, pour un autre bien ou un autre mode, celui du bien ; sinon l'ancien.
+  - **Total** : recalculé **seulement** si le prix de base, la marge (valeur ou sens) ou les taxes changent ; sinon l'ancien total reste (celui d'une
+    transaction reprise de la V1 compris).
+  - **Permissions de lecture** des seules références changées (`client:read`, `property:read`, `transaction-type:read`, `tax:read`). **Qui a
+    `transaction:update` peut donc corriger un prix**, y compris les rôles qui ne l'avaient reçue que pour les statuts.
+  - **Journal** : la ligne `transaction.updated` écrit l'ancien et le nouveau de chaque champ changé (`historique-des-actions.md`).
+  - Vérifié sur une copie jetable de la base locale (27/11/2026) : transaction à 0 $ avec un autre client, location résiliée corrigée en vente
+    (fin de contrat gardée), location en cours au prix corrigé ; suivi identique à la transaction et journal écrit.
 - **Lecture** : `getById` et la liste rendent la transaction avec des **résumés lisibles** (client : prénom, nom, téléphone ; bien : nom,
   catégorie et **type** (`property_types`, 28/10/2026) ; vendeur : prénom, nom), lus par jointure **même si la fiche liée est supprimée en douce** (l'historique reste lisible). Liste
   paginée par la brique `paginations` : recherche (bien, client, téléphone, vendeur, n° de clé, facture), tri `createdAt` (défaut,
@@ -120,7 +139,7 @@ La table, la feature et la ressource RBAC s'appelaient « sale-locations » ; to
   en réussite) ; un identifiant inconnu ou supprimé est en `fail`. Le statut et le suivi s'écrivent dans **une seule transaction SQL**
   (`TransactionsWriteRepositoriesImpl.setStatusMany`, même exception que `create` / `update`) ; le journal reçoit une ligne `transaction.updated` par
   transaction réellement changée.
-- **Suivi des statistiques** (01/11/2026) : `create`, et `update` quand il change le statut, écrivent la ligne de `transaction_stats`
+- **Suivi des statistiques** (01/11/2026) : `create`, et `update` quand il change le statut ou corrige la transaction, écrivent la ligne de `transaction_stats`
   (début, fin du contrat, jours, cumul) ; `delete` et `deleteMany` la **suppriment** (une transaction supprimée est traitée comme si elle
   n'avait jamais existé) — toujours dans la même transaction SQL, cf. `statistiques-revenus.md`.
 - **Routes API** : `GET` / `DELETE /api/v1/transactions`, `POST /api/v1/transactions/status`, `POST /api/v1/transaction`, `GET` / `PATCH` / `DELETE /api/v1/transaction/[id]`,
@@ -140,8 +159,8 @@ La table, la feature et la ressource RBAC s'appelaient « sale-locations » ; to
 
 ## Points ouverts
 
-- **Page** : le tableau, la recherche, les filtres et la suppression sont en place (`liste-des-locations-ventes.md`) ; il reste le formulaire
-  d'ajout en 3 étapes et la modification (`maquette/decisions/bo-locations-ventes.md`). Clés RBAC `transaction:*` : proposition, non validée.
+- **Page** : tableau, recherche, filtres, suppression (`liste-des-locations-ventes.md`), ajout et modification
+  (`formulaire-locations-ventes.md`) en place. Clés RBAC `transaction:*` : proposition, non validée.
 - **Droits des rôles seedés** : voir plus haut — l'Employé et le Manageur ne peuvent pas créer de transaction avec les droits de départ.
   À décider : leur accorder `transaction:create` + `transaction-type:read` + `tax:read` au seed (le plus simple), ou ajouter aux features
   voisines une lecture qui ne demande que la session (comme `medias/`) pour ne pas multiplier les droits à cocher.

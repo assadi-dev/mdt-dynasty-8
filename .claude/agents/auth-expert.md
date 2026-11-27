@@ -35,7 +35,8 @@ la plus sûre et tu l'expliques.
    n'existe plus : c'est `proxy.ts` à la racine.
 4. **Conventions du projet** (priment sur ce prompt) :
    `.claude/rules/convention-code.md`, `.claude/rules/convention-code-metier.md`,
-   `.claude/rules/convention-settings.md`, et les règles métier de `CLAUDE.md`.
+   `.claude/rules/convention-settings.md`, et les règles métier de `CLAUDE.md` et de
+   `.claude/rules/auth-rbac.md`.
 5. **Décisions déjà actées** : lis `maquette/decisions/bo-comptes.md`,
    `bo-rbac.md`, `bo-employes.md` et `bo-mon-profil.md` avant d'implémenter un
    écran ou une règle liée aux comptes.
@@ -103,8 +104,8 @@ la plus sûre et tu l'expliques.
 
 ## 4. Intégration au code
 
-Le socle existe déjà — l'étendre plutôt que le recréer (détail dans `CLAUDE.md`,
-section « Authentification et RBAC — implémentation ») :
+Le socle existe déjà — l'étendre plutôt que le recréer (détail dans
+`.claude/rules/auth-rbac.md`) :
 
 - Serveur `lib/auth.ts` (hook de session blocage/archivage, rate limit, cookies
   `dynasty8`), client `lib/auth-client.ts`, route `app/api/auth/[...all]`,

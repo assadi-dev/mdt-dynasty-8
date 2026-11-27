@@ -30,7 +30,7 @@ const DEFAULT_TITLE = APP_PAGES.dashboard.label
 const PROFILE_GROUP_LABEL = "Compte"
 
 // Menu de la maquette (gdau6). Les sous-items d'Agence Immobilière ne sont pas dessinés
-// dans la maquette : ils reprennent la liste des pages de CLAUDE.md.
+// dans la maquette : ils reprennent la liste des pages de `docs/etat-du-repo.md`.
 export const NAV_SECTIONS: NavSection[] = [
   [
     {

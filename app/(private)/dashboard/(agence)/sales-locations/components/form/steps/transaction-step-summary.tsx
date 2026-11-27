@@ -1,12 +1,14 @@
 import { TRANSACTION } from "@/constants/transaction"
-import type { Client } from "@/features/clients/dto/schema"
 import type { PropertyOption } from "@/features/properties/dto/schema"
 import type { CreateTransactionDto } from "@/features/transactions/dto/schema"
-import type { Tax } from "@/features/taxes/dto/schema"
-import type { TransactionType } from "@/features/transaction-types/dto/schema"
 import { toFullName } from "@/lib/full-name"
 import type { PriceBreakdown } from "@/lib/price-adjustment"
 
+import type {
+  TaxChoice,
+  TransactionClientChoice,
+  TransactionTypeChoice,
+} from "../../../types/transaction"
 import { TransactionPriceBreakdown } from "../transaction-price-breakdown"
 
 // Une case des « Parties et transaction » : son titre en petites capitales, la valeur, et dessous ce qui la
@@ -52,11 +54,11 @@ export function TransactionStepSummary({
   breakdown,
 }: {
   values: CreateTransactionDto
-  client: Client
+  client: TransactionClientChoice
   property: PropertyOption
-  type: TransactionType
+  type: TransactionTypeChoice
   // Les taxes cochées, dans l'ordre du détail.
-  taxes: readonly Tax[]
+  taxes: readonly TaxChoice[]
   breakdown: PriceBreakdown
 }) {
   const T = TRANSACTION.form.summary

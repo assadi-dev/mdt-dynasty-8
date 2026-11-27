@@ -2,11 +2,13 @@
 
 import type { Control } from "react-hook-form"
 
-import type { Client } from "@/features/clients/dto/schema"
 import type { PropertyOption } from "@/features/properties/dto/schema"
 import type { CreateTransactionDto } from "@/features/transactions/dto/schema"
-import type { Tax } from "@/features/taxes/dto/schema"
 
+import type {
+  TaxChoice,
+  TransactionClientChoice,
+} from "../../../types/transaction"
 import { ClientField } from "../client-field"
 import { PropertyField } from "../property-field"
 import { TaxField } from "../tax-field"
@@ -17,6 +19,7 @@ export function TransactionStepParties({
   control,
   client,
   property,
+  currentProperty,
   taxes,
   isTaxesPending,
   isTaxesError,
@@ -24,12 +27,14 @@ export function TransactionStepParties({
   onSelectProperty,
 }: {
   control: Control<CreateTransactionDto>
-  client: Client | null
+  client: TransactionClientChoice | null
   property: PropertyOption | null
-  taxes: readonly Tax[]
+  // Le bien de la transaction modifiée.
+  currentProperty?: PropertyOption | null
+  taxes: readonly TaxChoice[]
   isTaxesPending: boolean
   isTaxesError: boolean
-  onSelectClient: (client: Client | null) => void
+  onSelectClient: (client: TransactionClientChoice | null) => void
   onSelectProperty: (property: PropertyOption | null) => void
 }) {
   return (
@@ -42,6 +47,7 @@ export function TransactionStepParties({
       <PropertyField
         control={control}
         selected={property}
+        current={currentProperty}
         onSelect={onSelectProperty}
       />
       <TaxField

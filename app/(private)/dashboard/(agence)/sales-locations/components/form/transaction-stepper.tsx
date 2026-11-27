@@ -19,7 +19,7 @@ const BULLET_CLASS = {
   upcoming: "border-foreground/12 bg-foreground/8 text-muted-foreground",
 } satisfies Record<StepState, string>
 
-// La barre d'étapes de la fenêtre d'ajout (maquette `DKaWZ`) : trois pastilles numérotées de 22 px reliées par
+// La barre d'étapes de la fenêtre d'ajout et de modification (maquette `DKaWZ`) : trois pastilles numérotées de 22 px reliées par
 // un trait. L'étape en cours est pleine or et son libellé en 600 ; une étape faite a une coche sur fond or
 // pâle ; une étape à venir est grise. Les pastilles des étapes déjà atteintes (`reached`) sont des boutons :
 // on revient en arrière librement, on ne saute pas en avant. L'étape courante porte `aria-current="step"`.

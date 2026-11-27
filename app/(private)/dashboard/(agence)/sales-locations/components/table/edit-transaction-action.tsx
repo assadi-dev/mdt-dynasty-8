@@ -6,7 +6,7 @@ import { DataTableAction } from "@/components/shared/DataTable/data-table-row-ac
 import { TRANSACTION } from "@/constants/transaction"
 import type { Transaction } from "@/features/transactions/dto/schema"
 
-// Action de ligne « Modifier » : ouvre la fenêtre de modification (statut, clés, facture).
+// Action de ligne « Modifier » : ouvre la fenêtre de modification (les trois étapes de l'ajout, préremplies).
 export function EditTransactionAction({
   transaction,
   onRequest,

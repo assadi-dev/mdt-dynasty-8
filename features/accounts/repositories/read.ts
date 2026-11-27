@@ -21,6 +21,7 @@ import {
   session,
   user,
 } from "@/db/schemas"
+import { personNameSearch } from "@/db/utils/person-name"
 import { activeSuspension, hasActiveSuspension } from "@/db/utils/suspensions"
 import type { CollectionConfig } from "@/features/paginations/entities/services"
 import { PaginationsServicesImpl } from "@/features/paginations/services"
@@ -70,7 +71,7 @@ const ACCOUNTS_COLLECTION = {
     createdAt: user.createdAt,
   },
   tieBreaker: user.id,
-  searchable: [employees.firstName, employees.lastName, user.email],
+  searchable: [personNameSearch(employees), user.email],
   filters: {
     status: (value) => (value === "suspended" ? suspended() : not(suspended())),
     roleIds: (values) => inArray(user.roleId, values),

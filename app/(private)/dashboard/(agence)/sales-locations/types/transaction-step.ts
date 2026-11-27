@@ -1,6 +1,6 @@
 import type { CreateTransactionDto } from "@/features/transactions/dto/schema"
 
-// Les trois étapes de la fenêtre d'ajout (maquette `DKaWZ`, `bZR8z`, `IJQ5o`) et les champs que « Suivant »
+// Les trois étapes de la fenêtre d'ajout et de modification (maquette `DKaWZ`, `bZR8z`, `IJQ5o`) et les champs que « Suivant »
 // valide à chacune : un seul schéma pour tout le formulaire (`createTransactionSchema`), validé par
 // morceaux. Le récapitulatif n'a pas de champ : tout est déjà validé.
 type TransactionStep = {

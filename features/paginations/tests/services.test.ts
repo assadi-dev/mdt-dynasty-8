@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { eq, isNotNull, isNull } from "drizzle-orm"
+import { eq, isNotNull, isNull, sql } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/node-postgres"
 import { pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 import { describe, expect, test } from "vitest"
@@ -123,6 +123,26 @@ describe("toClauses : recherche", () => {
       "%dupont%",
       "%jean%",
       "%jean%",
+    ])
+  })
+
+  test("une colonne écrite en fonction reçoit le motif de chaque mot et écrit sa propre condition", () => {
+    const { where } = PaginationsServicesImpl.toClauses(
+      schema.parse({ search: "jean 50%" }),
+      {
+        ...config,
+        searchable: [(pattern) => sql`custom(${pattern})`, devices.serial],
+      }
+    )
+    const query = db.select({ id: devices.id }).from(devices).where(where)
+    expect(query.toSQL().sql).toContain(
+      'where ((custom($1) or "devices"."serial" ilike $2) and (custom($3) or "devices"."serial" ilike $4))'
+    )
+    expect(query.toSQL().params).toEqual([
+      "%jean%",
+      "%jean%",
+      "%50\\%%",
+      "%50\\%%",
     ])
   })
 

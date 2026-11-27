@@ -13,6 +13,10 @@ export type CollectionQuery = {
 // Une colonne de table, ou une expression SQL (nom complet, colonne calculée).
 export type CollectionColumn = AnyColumn | SQL
 
+// Ce où `search` se cherche : un texte (comparé par ILIKE), ou une fonction qui écrit elle-même la condition
+// d'un mot à partir de son motif ILIKE (jokers déjà échappés) : `personNameSearch`, pour un prénom et un nom.
+export type SearchableColumn = CollectionColumn | ((pattern: string) => SQL)
+
 // Les champs de la query qui ne sont pas communs : les filtres de la feature.
 type FilterField<TQuery extends CollectionQuery> = Exclude<
   keyof TQuery,
@@ -26,8 +30,8 @@ export type CollectionConfig<TQuery extends CollectionQuery> = {
   sortable: Record<TQuery["orderBy"], CollectionColumn | CollectionColumn[]>
   // Une colonne unique, triée en dernier : sans elle, une ligne peut passer d'une page à l'autre.
   tieBreaker: AnyColumn
-  // Colonnes de texte où `search` est cherché (ILIKE). Pas des enums : Postgres n'a pas d'ILIKE dessus.
-  searchable: CollectionColumn[]
+  // Où `search` est cherché (ILIKE). Pas des enums : Postgres n'a pas d'ILIKE dessus.
+  searchable: SearchableColumn[]
   // La condition SQL de chaque filtre, appelée seulement quand la query le donne (`false` compte).
   filters: {
     [TField in FilterField<TQuery>]-?: (

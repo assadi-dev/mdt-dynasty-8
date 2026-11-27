@@ -22,8 +22,8 @@ import {
 // `decisions/statistiques-revenus.md`) : **une ligne par transaction**. Une location rapporte son
 // total dès sa création, puis un total de plus à chaque jour entier écoulé, jusqu'à la fin du contrat :
 // ce cumul ne se déduit pas de `transactions`, qui ne date ni le changement de statut ni la fin
-// d'une location. Les colonnes copiées figent la ligne pour les stats (pas de jointure) ; le total d'une
-// transaction étant déjà figé, elles ne divergent pas. Une transaction supprimée est traitée comme si elle
+// d'une location. Les colonnes sont copiées pour les stats (pas de jointure) ; une transaction corrigée réécrit
+// sa ligne dans la même transaction SQL, elles ne divergent donc pas. Une transaction supprimée est traitée comme si elle
 // n'avait jamais existé : sa ligne est **supprimée pour de bon** avec elle (pas de `deletedAt` ici).
 export const transactionStats = pgTable(
   "transaction_stats",
