@@ -977,7 +977,8 @@ describe("étape 3 et enregistrement", () => {
 })
 
 describe("modification", () => {
-  async function openEditModal() {
+  async function openEditModal(saved: Partial<Transaction> = {}) {
+    fetchTransactions.mockResolvedValue(page([{ ...SAVED, ...saved }]) as never)
     renderPage()
     const rows = await screen.findByRole("table", {
       name: TRANSACTION.table.label,
@@ -994,45 +995,77 @@ describe("modification", () => {
       })
     )
     await dialog()
+    await screen.findByRole("heading", { name: T.editTitle })
+    // La liste des biens et celle des types sont chargées.
+    await waitFor(() => expect(fetchProperties).toHaveBeenCalled())
+    await screen.findByRole("combobox", { name: T.taxes.label })
   }
 
-  test("« Modifier » ouvre la fenêtre avec le statut, les clés et la facture de la ligne", async () => {
+  // En modification, les trois étapes sont atteintes : la barre d'étapes y mène directement.
+  async function goTo(step: "parties" | "transaction" | "summary") {
+    const index = ["parties", "transaction", "summary"].indexOf(step)
+    fireEvent.click(
+      within(
+        screen.getByRole("navigation", { name: T.stepsLabel })
+      ).getAllByRole("button")[index]
+    )
+    await screen.findByText(T.stepOf(index + 1, 3, T.steps[step]))
+    if (step === "summary") await waitForSummaryOnly()
+  }
+
+  const submit = () =>
+    screen.getByRole("button", { name: TRANSACTION.button.submitUpdate })
+
+  async function save() {
+    await waitFor(() => expect(submit()).toBeEnabled())
+    fireEvent.click(submit())
+    await waitFor(() => expect(update).toHaveBeenCalled())
+    return update.mock.calls[0]
+  }
+
+  const typeInvoice = (value: string) =>
+    fireEvent.change(
+      screen.getByRole("textbox", { name: T.invoiceNumber.label }),
+      { target: { value } }
+    )
+
+  test("« Modifier » ouvre la fenêtre de l'ajout, préremplie à chaque étape", async () => {
     await openEditModal()
 
     expect(
-      await screen.findByRole("heading", { name: T.editTitle })
+      screen.getByText(T.stepOf(1, 3, T.steps.parties))
     ).toBeInTheDocument()
+    expect(screen.getByRole("combobox", { name: T.client.label })).toHaveValue(
+      "Mitch Crown"
+    )
+    expect(
+      screen.getByRole("combobox", { name: T.property.label })
+    ).toHaveValue("Eli House")
+
+    await goTo("transaction")
+    expect(
+      screen.getByRole("combobox", { name: T.transactionType.label })
+    ).toHaveTextContent("Location LS")
+    expect(screen.getByText("60 $")).toBeInTheDocument()
+    expect(screen.getByText(T.basePrice.source.rental)).toBeInTheDocument()
     expect(
       screen.getByRole("textbox", { name: /Numéro de la clé/ })
     ).toHaveValue("5049")
     expect(
       screen.getByRole("textbox", { name: T.invoiceNumber.label })
     ).toHaveValue("")
-    // Ce qui est figé s'affiche en lecture seule.
-    expect(screen.getByText("Mitch Crown · Location LS")).toBeInTheDocument()
   })
 
   test("« Enregistrer » est grisé tant que rien ne change, puis n'envoie que les champs modifiés", async () => {
     await openEditModal()
-    const submit = await screen.findByRole("button", {
-      name: TRANSACTION.button.submitUpdate,
-    })
-    expect(submit).toBeDisabled()
+    await goTo("summary")
+    expect(submit()).toBeDisabled()
 
-    fireEvent.change(
-      screen.getByRole("textbox", { name: T.invoiceNumber.label }),
-      {
-        target: { value: "F-2026-0142" },
-      }
-    )
-    await waitFor(() => expect(submit).toBeEnabled())
-    fireEvent.click(submit)
+    await goTo("transaction")
+    typeInvoice("F-2026-0142")
+    await goTo("summary")
 
-    await waitFor(() =>
-      expect(update).toHaveBeenCalledWith("s1", {
-        invoiceNumber: "F-2026-0142",
-      })
-    )
+    expect(await save()).toEqual(["s1", { invoiceNumber: "F-2026-0142" }])
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith({
         title: TRANSACTION.success.update,
@@ -1045,18 +1078,148 @@ describe("modification", () => {
 
   test("changer le statut l'envoie seul", async () => {
     await openEditModal()
-    await screen.findByRole("heading", { name: T.editTitle })
-
+    await goTo("transaction")
     await select(T.status.label, TRANSACTION.status.terminated)
-    fireEvent.click(
-      await screen.findByRole("button", {
-        name: TRANSACTION.button.submitUpdate,
-      })
-    )
+    await goTo("summary")
 
-    await waitFor(() =>
-      expect(update).toHaveBeenCalledWith("s1", { status: "terminated" })
+    expect(await save()).toEqual(["s1", { status: "terminated" }])
+  })
+
+  test("changer de client n'envoie que le client", async () => {
+    await openEditModal()
+    await pick(T.client.label, /Clarck Allen/)
+    await goTo("summary")
+
+    expect(await save()).toEqual(["s1", { clientId: "c2" }])
+  })
+
+  test("changer de bien reprend son prix et l'envoie avec lui", async () => {
+    fetchProperties.mockResolvedValue([
+      {
+        type: { id: "type-flat", name: "Appartement" },
+        properties: [
+          ELI_HOUSE,
+          option({ id: "p9", name: "Loft", rentalPrice: 90 }),
+        ],
+      },
+    ] as never)
+    await openEditModal()
+    await pick(T.property.label, /Loft/)
+    await goTo("summary")
+    // 90 $ + 10 % = 99 $.
+    expect(screen.getAllByText("99 $").length).toBeGreaterThan(0)
+
+    expect(await save()).toEqual(["s1", { propertyId: "p9", basePrice: 90 }])
+  })
+
+  test("revenir au bien de la transaction rétablit son prix : plus rien à enregistrer", async () => {
+    await openEditModal({ basePrice: 40, total: 44 })
+    await pick(T.property.label, /Garage Del Perro/)
+    await pick(T.property.label, /Eli House/)
+    await goTo("transaction")
+
+    expect(screen.getByText("40 $")).toBeInTheDocument()
+    expect(screen.getByText(T.basePrice.source.recorded)).toBeInTheDocument()
+    await goTo("summary")
+    expect(submit()).toBeDisabled()
+  })
+
+  test("la marge, les taxes et le prix enregistrés restent, même si Marges et taxes a changé", async () => {
+    // Enregistrée à 0 % (la marge « Location LS » est aujourd'hui à 10 %), avec une taxe qui n'existe plus.
+    await openEditModal({
+      basePrice: 40,
+      margin: { name: "Location LS", value: 0, operator: "increase" },
+      taxes: [{ name: "Piscine", type: "fixed", value: 25 }],
+      total: 65,
+    })
+    // La taxe qui n'existe plus reste un jeton, à son taux enregistré.
+    expect(screen.getByText(/Piscine \+\s25\s\$/)).toBeInTheDocument()
+
+    await goTo("transaction")
+    expect(screen.getByText("40 $")).toBeInTheDocument()
+    expect(screen.getByText(T.basePrice.source.recorded)).toBeInTheDocument()
+
+    await goTo("summary")
+    expect(screen.getByText("65 $")).toBeInTheDocument()
+    expect(screen.getByText(T.summaryReminderEdit)).toBeInTheDocument()
+    expect(submit()).toBeDisabled()
+  })
+
+  test("une taxe ajoutée s'envoie avec celles qu'on garde", async () => {
+    const pool = { name: "Piscine", type: "fixed" as const, value: 25 }
+    await openEditModal({ taxes: [pool], total: 91 })
+    await pickTax(/Taxe de vente/)
+    await goTo("summary")
+
+    expect(await save()).toEqual([
+      "s1",
+      { keptTaxes: [pool], taxIds: ["tax-1"] },
+    ])
+  })
+
+  test("retirer une taxe enregistrée envoie la liste sans elle", async () => {
+    await openEditModal({
+      taxes: [{ name: "Piscine", type: "fixed", value: 25 }],
+      total: 91,
+    })
+    fireEvent.click(
+      screen.getByRole("button", { name: T.taxes.remove("Piscine") })
     )
+    await goTo("summary")
+
+    expect(await save()).toEqual(["s1", { keptTaxes: [], taxIds: [] }])
+  })
+
+  test("un autre type du même sens garde le prix négocié", async () => {
+    fetchTypes.mockResolvedValue(
+      page([
+        RENTAL_TYPE,
+        { ...RENTAL_TYPE, id: "t-bc", name: "Location BC", value: 20 },
+      ]) as never
+    )
+    await openEditModal({ basePrice: 80, total: 88 })
+    await goTo("transaction")
+    await select(T.transactionType.label, /Location BC/)
+    expect(screen.getByText("80 $")).toBeInTheDocument()
+    await goTo("summary")
+
+    expect(await save()).toEqual([
+      "s1",
+      { transactionTypeId: "t-bc", basePrice: 80 },
+    ])
+  })
+
+  test("un bien absent de la liste (hors ligne) reste choisi, sans « Reprendre le prix du bien »", async () => {
+    fetchProperties.mockResolvedValue([] as never)
+    await openEditModal()
+    expect(
+      screen.getByRole("combobox", { name: T.property.label })
+    ).toHaveValue("Eli House")
+
+    await goTo("transaction")
+    fireEvent.click(screen.getByRole("button", { name: T.basePrice.edit }))
+    expect(
+      screen.queryByRole("button", { name: T.basePrice.reset })
+    ).not.toBeInTheDocument()
+  })
+
+  test("un champ vidé à une étape sautée ramène à elle", async () => {
+    await openEditModal()
+    await goTo("transaction")
+    fireEvent.change(
+      screen.getByRole("textbox", { name: /Numéro de la clé/ }),
+      { target: { value: "" } }
+    )
+    await goTo("summary")
+    fireEvent.click(submit())
+
+    expect(
+      await screen.findByText(T.stepOf(2, 3, T.steps.transaction))
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByText("Saisissez le numéro de la clé.")
+    ).toBeInTheDocument()
+    expect(update).not.toHaveBeenCalled()
   })
 
   test("sans le droit de modification, la ligne n'a pas d'action « Modifier »", async () => {

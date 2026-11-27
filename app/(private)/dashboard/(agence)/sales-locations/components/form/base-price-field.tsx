@@ -28,6 +28,7 @@ export function BasePriceField({
   control,
   mode,
   suggestedPrice,
+  recordedPrice,
   isEditing,
   onEdit,
   onReset,
@@ -35,8 +36,10 @@ export function BasePriceField({
   control: Control<CreateTransactionDto>
   // La commercialisation du type choisi ; `null` : aucun type choisi.
   mode: Exclude<PropertyCommercialMode, "both"> | null
-  // Le prix du bien pour ce type ; `null` sans type.
+  // Le prix du bien pour ce type ; `null` sans type, ou quand il est inconnu.
   suggestedPrice: number | null
+  // Le prix de la transaction modifiée : tant qu'il diffère de celui du bien, la pastille le dit « enregistré ».
+  recordedPrice?: number
   isEditing: boolean
   onEdit: () => void
   onReset: () => void
@@ -58,10 +61,12 @@ export function BasePriceField({
       render={({ field, fieldState }) => {
         const message = fieldState.error?.message
         const price = typeof field.value === "number" ? field.value : null
-        // Le prix a été changé à la main (le champ est ouvert, ou le prix saisi diffère du bien).
-        const isNegotiated = price !== null && price !== suggestedPrice
-        const source = isNegotiated
-          ? T.source.negotiated
+        // Le prix n'est pas celui du bien : c'est celui de la transaction, ou un prix saisi à la main.
+        const isOwnPrice = price !== null && price !== suggestedPrice
+        const source = isOwnPrice
+          ? price === recordedPrice
+            ? T.source.recorded
+            : T.source.negotiated
           : mode
             ? T.source[mode]
             : null
@@ -100,15 +105,17 @@ export function BasePriceField({
                     invalid={!!message}
                   />
                 </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={onReset}
-                  className="h-9 gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
-                >
-                  <RotateCcwIcon aria-hidden="true" className="size-3.5" />
-                  {T.reset}
-                </Button>
+                {suggestedPrice === null ? null : (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={onReset}
+                    className="h-9 gap-1.5 rounded-lg px-2.5 text-[12.5px] font-medium text-muted-foreground hover:bg-foreground/8 hover:text-foreground"
+                  >
+                    <RotateCcwIcon aria-hidden="true" className="size-3.5" />
+                    {T.reset}
+                  </Button>
+                )}
               </div>
             ) : (
               <div className={FRAME}>

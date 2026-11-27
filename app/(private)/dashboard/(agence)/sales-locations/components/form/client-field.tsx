@@ -6,12 +6,12 @@ import type { Control } from "react-hook-form"
 import { useFetchClientCollection } from "@/app/(private)/dashboard/(agence)/clients/hooks/use-fetch-client-collection"
 import { BO_COMBOBOX } from "@/components/shared/Inputs/bo-field"
 import { TRANSACTION } from "@/constants/transaction"
-import type { Client } from "@/features/clients/dto/schema"
 import type { CreateTransactionDto } from "@/features/transactions/dto/schema"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 import { toFullName, toInitials } from "@/lib/full-name"
 import { cn } from "@/lib/utils"
 
+import type { TransactionClientChoice } from "../../types/transaction"
 import { RemoteComboboxField } from "./remote-combobox-field"
 
 // Les résultats d'une recherche : assez pour parcourir, sans charger l'annuaire (la frappe affine).
@@ -19,14 +19,14 @@ const CLIENTS_PAGE_SIZE = 20
 const SEARCH_DELAY_MS = 300
 // Une seule référence tant que rien n'est chargé : une liste neuve à chaque rendu ferait croire à la liste
 // qu'elle change.
-const NO_CLIENTS: Client[] = []
+const NO_CLIENTS: TransactionClientChoice[] = []
 
 // Un rond aux initiales du client, de 24 px dans le champ et de 32 px dans la liste.
 function ClientAvatar({
   client,
   className,
 }: {
-  client: Client
+  client: TransactionClientChoice
   className?: string
 }) {
   return (
@@ -52,8 +52,8 @@ export function ClientField({
   onSelect,
 }: {
   control: Control<CreateTransactionDto>
-  selected: Client | null
-  onSelect: (client: Client | null) => void
+  selected: TransactionClientChoice | null
+  onSelect: (client: TransactionClientChoice | null) => void
 }) {
   const T = TRANSACTION.form.client
   const [search, setSearch] = useState("")
@@ -71,7 +71,10 @@ export function ClientField({
       name="clientId"
       label={T.label}
       required
-      items={clients.data?.items ?? NO_CLIENTS}
+      items={
+        (clients.data?.items as TransactionClientChoice[] | undefined) ??
+        NO_CLIENTS
+      }
       selected={selected}
       onSelect={onSelect}
       onSearch={setSearch}

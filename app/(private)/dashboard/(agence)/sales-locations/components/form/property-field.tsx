@@ -52,10 +52,13 @@ function Cover({ property }: { property: PropertyOption }) {
 export function PropertyField({
   control,
   selected,
+  current,
   onSelect,
 }: {
   control: Control<CreateTransactionDto>
   selected: PropertyOption | null
+  // Le bien de la transaction modifiée : toujours proposé et choisissable, même indisponible ou hors ligne.
+  current?: PropertyOption | null
   onSelect: (property: PropertyOption | null) => void
 }) {
   const T = TRANSACTION.form.property
@@ -64,16 +67,21 @@ export function PropertyField({
   const options = useFetchPropertyOptions()
 
   const groupsData = options.data
-  const groups = useMemo(
-    () =>
-      groupsData
-        ? groupsData.map((group) => ({
-            value: group.type?.name ?? T.noType,
-            items: group.properties,
-          }))
-        : NO_GROUPS,
-    [groupsData, T.noType]
-  )
+  const groups = useMemo(() => {
+    if (!groupsData && !current) return NO_GROUPS
+    const listed: PropertyGroup[] = (groupsData ?? []).map((group) => ({
+      value: group.type?.name ?? T.noType,
+      items: group.properties.map((property) =>
+        property.id === current?.id ? current : property
+      ),
+    }))
+    const isListed = listed.some(({ items }) =>
+      items.some((property) => property.id === current?.id)
+    )
+    return current && !isListed
+      ? [{ value: T.recordedGroup, items: [current] }, ...listed]
+      : listed
+  }, [groupsData, current, T.noType, T.recordedGroup])
 
   return (
     <Controller

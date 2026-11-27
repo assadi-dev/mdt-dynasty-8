@@ -14,8 +14,7 @@ import { KeyCountField } from "./key-count-field"
 import { RichSelectField } from "./rich-select-field"
 import { STATUS_OPTIONS } from "./status-options"
 
-// Les quatre champs que la fenêtre d'ajout (étape 2) et celle de modification ont en commun, en deux lignes
-// de deux : le statut et le n° de facture (facultatif) ; le nombre de clés et le numéro de la clé. Les
+// Les quatre champs du bas de l'étape 2, en deux lignes de deux : le statut et le n° de facture (facultatif) ; le nombre de clés et le numéro de la clé. Les
 // champs du formulaire s'appellent `status`, `invoiceNumber`, `keyCount` et `keyNumber`.
 export function TransactionDetailsFields<TValues extends FieldValues>({
   control,

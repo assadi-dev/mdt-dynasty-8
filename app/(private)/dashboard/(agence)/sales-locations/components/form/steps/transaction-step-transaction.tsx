@@ -8,16 +8,16 @@ import { formatSignedPercent } from "@/app/(private)/dashboard/(entreprise)/marg
 import { BO_SELECT } from "@/components/shared/Inputs/bo-field"
 import { TRANSACTION } from "@/constants/transaction"
 import type { CreateTransactionDto } from "@/features/transactions/dto/schema"
-import type { TransactionType } from "@/features/transaction-types/dto/schema"
 import { cn } from "@/lib/utils"
 
+import type { TransactionTypeChoice } from "../../../types/transaction"
 import { BasePriceField } from "../base-price-field"
 import { RichSelectField, type RichSelectOption } from "../rich-select-field"
 import { TransactionDetailsFields } from "../transaction-details-fields"
 
 // Un type de transaction : son nom, puis les pastilles « Location » et « + 10 % » (le pourcentage dans la
 // couleur de son sens, avec son signe).
-function toTypeOption(type: TransactionType): RichSelectOption {
+function toTypeOption(type: TransactionTypeChoice): RichSelectOption {
   return {
     value: type.id,
     label: type.name,
@@ -46,6 +46,7 @@ export function TransactionStepTransaction({
   compatibleTypes,
   type,
   suggestedPrice,
+  recordedPrice,
   isEditingPrice,
   isTypesPending,
   isTypesError,
@@ -56,10 +57,12 @@ export function TransactionStepTransaction({
   control: Control<CreateTransactionDto>
   hasProperty: boolean
   // Les types que le bien choisi accepte ; vide sans bien.
-  compatibleTypes: readonly TransactionType[]
+  compatibleTypes: readonly TransactionTypeChoice[]
   // Le type choisi.
-  type: TransactionType | undefined
+  type: TransactionTypeChoice | undefined
   suggestedPrice: number | null
+  // Le prix de la transaction modifiée.
+  recordedPrice?: number
   isEditingPrice: boolean
   isTypesPending: boolean
   isTypesError: boolean
@@ -95,6 +98,7 @@ export function TransactionStepTransaction({
         control={control}
         mode={type?.commercialMode ?? null}
         suggestedPrice={suggestedPrice}
+        recordedPrice={recordedPrice}
         isEditing={isEditingPrice}
         onEdit={onEditPrice}
         onReset={onResetPrice}
