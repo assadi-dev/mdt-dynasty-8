@@ -1,10 +1,10 @@
 import { and, asc, desc, ilike, or, type SQL } from "drizzle-orm"
 
 import type {
-  CollectionColumn,
   CollectionConfig,
   CollectionQuery,
   PaginationsServices,
+  SearchableColumn,
 } from "./entities/services"
 
 // Les jokers LIKE saisis par l'utilisateur (« 100% », « a_b ») se cherchent littéralement.
@@ -16,14 +16,20 @@ function escapeLike(term: string) {
 // jean » et « jean dupont » trouvent la même ligne.
 function searchFactory(
   search: string,
-  columns: CollectionColumn[]
+  columns: SearchableColumn[]
 ): SQL | undefined {
   const terms = search.split(/\s+/).filter(Boolean)
   if (terms.length === 0 || columns.length === 0) return undefined
   return and(
     ...terms.map((term) => {
       const pattern = `%${escapeLike(term)}%`
-      return or(...columns.map((column) => ilike(column, pattern)))
+      return or(
+        ...columns.map((column) =>
+          typeof column === "function"
+            ? column(pattern)
+            : ilike(column, pattern)
+        )
+      )
     })
   )
 }
