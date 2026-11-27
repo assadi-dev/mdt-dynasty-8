@@ -1,6 +1,6 @@
 # Fenêtres « Ajouter » et « Modifier » une location / vente
 
-Ajout en trois étapes et modification en place, branchés sur l'API réelle (27/10/2026) · `app/(private)/(agence)/sales-locations/`
+Ajout (27/10/2026) et modification (reprise de l'ajout le 27/11/2026) en trois étapes, branchés sur l'API réelle · `app/(private)/(agence)/sales-locations/`
 
 Maquette de l'ajout : `maquette/decisions/bo-locations-ventes.md` (frames `DKaWZ` étape 1, `bZR8z` étape 2, `IJQ5o` récapitulatif, `MZ9EF` statut ouvert).
 API : `decisions/transactions.md`. Liste : `decisions/liste-des-locations-ventes.md`.
@@ -34,11 +34,34 @@ fait comme le bouton. La fenêtre se ferme à la réussite seulement ; un refus 
 vide ; changer de type reprend le prix du bien. Le client et le bien choisis sont gardés **en entier** à côté du formulaire (qui ne tient que des ids) :
 l'étape 2 en tire types et prix, le récapitulatif les affiche.
 
-**« Modifier »** (menu « ⋮ », avec `transaction:update`, avant « Supprimer ») ouvre une fenêtre de 560 px sans étapes : le bien, le client, le type et
-le total en lecture seule, puis les quatre champs que l'API laisse changer — **statut, n° de facture, nombre de clés, numéro de la clé** — qui sont les
-mêmes composants que l'étape 2 (`TransactionDetailsFields`). Le client, le bien, le type, le prix, la marge et les taxes sont **figés** à
-l'enregistrement (un prix faux se corrige en supprimant la transaction et en la refaisant). « Enregistrer » est grisé tant que rien ne change et
-**seuls les champs touchés partent** (un collègue qui a changé un autre champ n'est pas écrasé).
+## Modifier : la même fenêtre que l'ajout (27/11/2026)
+
+**« Modifier »** (menu « ⋮ », avec `transaction:update`, avant « Supprimer ») ouvre **la fenêtre de l'ajout** (`TransactionFormModal` avec la
+`transaction`, mêmes réglages `TRANSACTION_MODAL_OPTIONS`), titrée « Modifier la location / vente », préremplie. Elle remplace la petite fenêtre
+de 560 px qui ne changeait que le statut, les clés et la facture : **tout se corrige désormais** (client, bien, taxes, type, prix, statut, clés,
+facture), sauf le vendeur et la date (règles du serveur : `transactions.md`). Décidé à la demande de la personne qui pilote le projet, qui a choisi
+« tout modifiable » plutôt que la seule présentation en trois étapes.
+
+- **Les trois étapes sont atteintes dès l'ouverture** : la barre d'étapes mène à n'importe laquelle. Elle s'ouvre à l'étape 1. Un champ vidé à une
+  étape qu'on a quittée ramène à elle à l'enregistrement.
+- **Ce qui est enregistré reste proposé tel quel**, même si Marges et taxes a changé depuis (à la reprise de la V1, les marges sont à 0 %) :
+  - le **type** de la transaction montre sa marge enregistrée (il remplace le type du jour dans la liste ; il est ajouté s'il a disparu) ;
+  - chaque **taxe** enregistrée est un jeton à son taux enregistré (description « Taux enregistré sur cette location ou vente »), même si elle
+    n'existe plus. La taxe du jour du même nom n'est proposée en plus que si son type ou sa valeur diffère : on remplace l'une par l'autre ;
+  - le **prix** enregistré porte la pastille « Prix enregistré » quand il diffère de celui du bien ;
+  - le **bien** reste choisissable même indisponible (souvent loué par cette transaction). Hors ligne ou supprimé, il forme le groupe « Bien
+    actuel » ; son prix du jour est alors inconnu et « Reprendre le prix du bien » est masqué.
+- **Prix et type** : tant que le bien et le sens (location ou vente) sont ceux de la transaction, changer de type **garde le prix** (on corrige une
+  marge sans perdre un prix négocié). Un autre bien ou un autre sens reprend le prix du bien ; **revenir** au bien d'origine rétablit le prix
+  enregistré. L'ajout, lui, ne change pas.
+- **Récapitulatif** : prix, marge et taxes inchangés, le total affiché est celui enregistré ; sinon un aperçu. Le rappel du pied devient « La marge
+  et les taxes non changées gardent leurs taux d'origine. »
+- **Seuls les champs changés partent** (`toTransactionChanges` : un collègue qui a changé un autre champ n'est pas écrasé) et « Enregistrer » est
+  grisé tant que rien ne change. Un autre bien ou un autre type emporte le prix affiché, pour qu'un prix négocié ne soit pas remplacé par le serveur.
+- **Un ancien prix à 0 $** (34 transactions de la base locale, reprises de la V1) reste enregistrable tant qu'on n'y touche pas
+  (`editTransactionFormSchema`) ; un prix saisi vaut au moins 1 $.
+- **Droits** : les listes de la fenêtre demandent `client:read`, `property:read`, `transaction-type:read` et `tax:read`, comme à l'ajout. Sans elles,
+  les valeurs enregistrées restent en place (les taxes se lisent au récapitulatif) et le statut, les clés et la facture se modifient.
 
 ## Beaucoup de taxes : la fenêtre ne grandit pas (27/10/2026)
 
@@ -61,8 +84,8 @@ ligne à l'étape 1) et « Enregistrer » devenait inaccessible. Trois mesures, 
   du 27/10/2026. Le téléphone se lit déjà sous le champ « Client » de l'étape 1.
 - **Le récapitulatif n'a que quatre cases** : « Vendeur » et « Statut » ont été retirés à la demande du 27/10/2026 (la maquette `IJQ5o` en dessinait
   six). Le vendeur reste l'employé connecté, pris par le serveur ; le statut choisi à l'étape 2 est toujours envoyé.
-- **La fenêtre de modification n'est pas dessinée** : elle est déduite de l'étape 2 (mêmes champs) et du pied des autres fenêtres. À dessiner puis
-  comparer.
+- **La fenêtre de modification n'est pas dessinée** : elle reprend les trois frames de l'ajout. À dessiner (pastille « Prix enregistré », groupe
+  « Bien actuel », rappel du pied) puis comparer.
 - **Pencil n'était pas connecté** pendant ce travail : les trois frames de l'ajout n'ont pas été relues, tout vient de la fiche
   `maquette/decisions/bo-locations-ventes.md`. Les largeurs, rayons et pastilles sont à comparer aux frames.
 - **Montants en « 60 $ »** dans la fenêtre (comme la maquette), alors que le tableau écrit « $60 » (sa propre maquette).
@@ -74,12 +97,14 @@ ligne à l'étape 1) et « Enregistrer » devenait inaccessible. Trois mesures, 
 
 ## Où dans le code
 
-- Fenêtres : `components/modal/{transaction-form-modal,edit-transaction-modal}.tsx`, ouvertes par `hooks/use-create-transaction-modal.tsx` et
-  `hooks/use-transaction-row-actions.tsx`.
-- Formulaires : `components/form/` (`transaction-form`, `transaction-edit-form`, `steps/`, champs `client-field`, `property-field`,
+- Fenêtre : `components/modal/transaction-form-modal.tsx` (ajout et modification), ouverte par `hooks/use-create-transaction-modal.tsx`
+  (`TRANSACTION_MODAL_OPTIONS`) et `hooks/use-transaction-row-actions.tsx`.
+- Formulaire : `components/form/` (`transaction-form`, `steps/`, champs `client-field`, `property-field`,
   `remote-combobox-field` (le client), `tax-field`, `base-price-field`, `key-count-field`, `rich-select-field`, `transaction-price-breakdown`).
-- Hooks : `use-transaction-form` (état des trois étapes), `use-transaction-edit-form`, `use-transaction-form-options` (types, taxes), `use-transaction-mutation` (`create`, `update`, `remove`, `removeMany`).
+- Hooks : `use-transaction-form` (état des trois étapes, ajout et modification), `use-transaction-form-options` (types, taxes), `use-transaction-mutation` (`create`, `update`, `remove`, `removeMany`).
 - **`hooks/use-form-steps.ts`** (racine) : le hook d'étapes de l'éditeur de bien, rendu générique (`count`) ; `usePropertySteps` l'appelle.
+- Choix et envoi de la modification (fonctions pures) : `services/transactions.utils.ts` (`toTaxChoices`, `toTypeChoices`,
+  `toRecordedProperty`, `toTransactionFormValues`, `toTransactionChanges`) ; tests `tests/transaction-changes.test.ts`.
 - Textes : `constants/transaction.ts` (`TRANSACTION.form`). Tests : `tests/transaction-form.test.tsx` (liste des taxes avec leur valeur, taxe fixe au récapitulatif et à l'enregistrement : « + 500 $ · montant fixe », total, pourcentage calculé sur le sous-total et non sur le montant fixe, prix négocié) et `tests/transaction-price-breakdown.test.tsx` (ligne d'une taxe fixe, mélange fixe et pourcentage, groupe au-delà de trois taxes).
 - **`components/shared/Inputs/multi-combobox-field.tsx`** : champ à choix multiples réutilisable (branché sur React Hook Form, comme `ComboboxField`), bâti sur
   les jetons déjà présents dans `components/ui/combobox.tsx` (`ComboboxChips`, `ComboboxChip`) — rien n'a été ajouté depuis un registre : le registre `@diceui`
@@ -112,8 +137,10 @@ Créée le 27/10/2026 pour ce champ (`properties/services.ts` → `options`, `pr
   `transaction-type:read` et `tax:read` (les listes de la fenêtre). L'Employé et le Manageur seedés n'ont que `client:read` et
   `property:read` : ils ne pourraient ni créer ni charger les types de transaction et les taxes. À trancher : leur accorder ces droits, ou lire ces listes
   depuis le service de la feature.
-- **Rien n'a été vérifié dans un navigateur** (l'extension n'était pas connectée) : seulement les tests (jsdom) et le typecheck. À regarder en vrai :
-  listes déroulantes avec recherche, glissement entre étapes, feuille mobile.
+- **Rien n'a été vérifié dans un navigateur** (l'extension n'était pas connectée, ni à l'ajout ni le 27/11/2026 pour la modification) : seulement les
+  tests (jsdom), le typecheck et, pour le serveur, une copie jetable de la base. À regarder en vrai : listes déroulantes avec recherche, glissement
+  entre étapes, feuille mobile.
+- **Contrats de la fiche client** : changer le client d'une transaction ne recharge pas la liste des contrats déjà en cache (une minute au plus).
 - La liste des biens n'est pas filtrée par recherche côté serveur : si l'agence grandit, le plafond de la route sera à trancher (voir plus haut).
 - Un client **décédé** (`isDead`) reste proposé : aucune règle n'a été décidée.
 - `CommercialModeBadge` et les tons de sens viennent de la page Marges et taxes (import entre pages) : à promouvoir dans `components/shared/` si une troisième

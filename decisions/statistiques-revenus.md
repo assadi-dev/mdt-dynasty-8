@@ -26,8 +26,8 @@ le passage d'« En cours » à un autre statut n'est pas daté, et `updatedAt` b
   | `elapsedDays` | jours entiers écoulés de `startedAt` à `endedAt`, ou à maintenant s'il court |
   | `accumulatedTotal` | **location seulement** (vide pour une vente) : `total × (elapsedDays + 1)` |
 
-  Les copies figent la ligne pour les stats (pas de jointure) ; le total d'une transaction est déjà figé, elles ne
-  divergent donc pas.
+  Les copies évitent une jointure aux stats. Une transaction **corrigée** (27/11/2026) réécrit sa ligne dans la même
+  transaction SQL : elles ne divergent donc pas.
 
   Dans le schéma : `transactionId` est la clé primaire (clé étrangère `restrict`, comme les autres liens) ;
   `createdAt` / `updatedAt` seulement (`updatedAt` = dernière avancée du cron), pas de `deletedAt` : une transaction
@@ -87,11 +87,14 @@ le passage d'« En cours » à un autre statut n'est pas daté, et `updatedAt` b
 - **Application** : le service `transactions` construit un `TrackingRow` (`trackingRow` + un `now` pris une fois par
   écriture) et le passe aux repositories d'écriture, qui l'appliquent **dans la même transaction SQL** que la
   transaction : insertion de la ligne à la création, `INSERT … ON CONFLICT DO UPDATE` de `endedAt`, `elapsedDays`,
-  `accumulatedTotal` et `updatedAt` sinon. Les copies (prix, type, vendeur, client, bien) ne bougent jamais : la
-  transaction ne les modifie pas. Si le suivi échoue, la transaction n'est pas écrite.
-- **Quand** : `create` toujours ; `update` **seulement quand le corps change le statut** (les clés et la facture ne
-  concernent pas le contrat, la ligne de suivi n'est pas touchée) ; `delete` et `deleteMany` retirent la ligne (voir
-  « Suppression »).
+  `accumulatedTotal`, `updatedAt` et des copies que la correction d'une transaction fait bouger (`basePrice`, `total`,
+  `commercialMode`, `transactionTypeId`, `clientId`, `propertyId`) sinon ; `sellerId` et `startedAt` ne changent jamais. Si le
+  suivi échoue, la transaction n'est pas écrite.
+- **Quand** : `create` toujours ; `update` **quand le corps change le statut ou corrige la transaction** (client, bien,
+  type, prix, taxes ; les clés et la facture ne concernent pas le contrat, la ligne de suivi n'est pas touchée) ; `delete`
+  et `deleteMany` retirent la ligne (voir « Suppression »).
+- **Correction du prix d'une location** : le cumul est recalculé au nouveau total **pour tous les jours écoulés**
+  (`total × (jours + 1)`), comme si le bon prix avait été saisi à la création. La fin d'un contrat terminé est gardée.
 - **Dérogation de couche** : le repository de `transactions` écrit la table d'une autre feature, seule façon de garder
   une seule transaction SQL sans passer le client `db` entre services — 3ᵉ exception de `convention-code-metier.md` §0.
 - **Les créations ne sont plus à rattraper par le seed** : seules les transactions d'avant ce changement dépendent
