@@ -24,7 +24,8 @@ export type PermissionSection = {
   pages: PermissionPage[]
 }
 
-// Les sections reprennent le menu de la maquette, dans son ordre.
+// Les sections reprennent le menu de la maquette, dans son ordre. « Mon profil » porte les onglets de la page qui
+// demandent un droit.
 export const PERMISSION_SECTIONS: PermissionSection[] = [
   {
     label: "Tableau de bord",
@@ -60,6 +61,10 @@ export const PERMISSION_SECTIONS: PermissionSection[] = [
       },
       { resource: "manage-property-exceptions", label: "Gestion des biens" },
     ],
+  },
+  {
+    label: "Mon profil",
+    pages: [{ resource: "mcp", label: "MCP" }],
   },
   {
     label: "Administration",

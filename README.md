@@ -136,6 +136,54 @@ Avant la première exécution de Playwright : `pnpm exec playwright install chro
 
 ---
 
+## Tester le serveur MCP
+
+Le serveur que lisent les assistants IA (`POST /api/mcp`) se teste avec
+[MCP Inspector](https://github.com/modelcontextprotocol/inspector). Rien à installer :
+`npx` le télécharge au premier lancement (Node 22.23.4, 24.22.1 ou 26.12.1 au minimum,
+selon la version majeure).
+
+Il faut que `pnpm dev` tourne, et un jeton pour un compte qui a la permission `mcp:read`
+(le rôle Admin l'a d'office) :
+
+```bash
+# jeton valable 60 minutes, sur une base locale uniquement
+pnpm -s mcp:dev-token prenom.nom@dynasty8.us 60
+```
+
+Un jeton se génère aussi dans **Mon profil › MCP**.
+
+### Interface web
+
+```bash
+npx @modelcontextprotocol/inspector
+```
+
+Dans la page qui s'ouvre :
+
+1. ajouter un serveur : transport **Streamable HTTP**, URL
+   `http://localhost:3000/api/mcp` ;
+2. dans ses réglages, ajouter l'en-tête `Authorization` avec la valeur `Bearer <jeton>` ;
+3. se connecter, puis ouvrir l'onglet des outils.
+
+L'Inspector enregistre l'en-tête dans `~/.mcp-inspector/mcp.json` : préférer un jeton de
+courte durée.
+
+### Ligne de commande
+
+```bash
+export TOKEN=$(pnpm -s mcp:dev-token prenom.nom@dynasty8.us 60)
+
+npx @modelcontextprotocol/inspector --cli http://localhost:3000/api/mcp \
+  --transport http --header "Authorization: Bearer $TOKEN" \
+  --method tools/list
+```
+
+Réponse `auth_required` : jeton absent, expiré ou mal copié. Réponse 403 : le compte
+n'a pas `mcp:read`.
+
+---
+
 ## Structure
 
 ```

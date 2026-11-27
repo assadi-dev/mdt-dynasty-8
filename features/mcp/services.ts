@@ -23,9 +23,13 @@ const handler = createMcpHandler(buildServer)
 
 export const McpServicesImpl: McpServices = {
   async handle(request, claims) {
-    return AccountsServicesImpl.runAsUser(claims.sub ?? "", () =>
-      handler.fetch(request)
-    )
+    return AccountsServicesImpl.runAsUser(claims.sub ?? "", async () => {
+      // Tout le serveur demande `mcp:read`, quelle que soit l'origine du jeton (OAuth, « Mon profil », développement). Vérifié à
+      // chaque requête : un jeton déjà émis cesse de servir dès que le droit est retiré. Le rôle système l'a d'office, comme toute
+      // action du catalogue, sans ligne en base.
+      await AccountsServicesImpl.requirePermission("mcp:read")
+      return handler.fetch(request)
+    })
   },
 
   async describeClient(clientId) {
@@ -38,8 +42,8 @@ export const McpServicesImpl: McpServices = {
   },
 
   async createToken(dto = {}) {
-    // La session d'abord, la saisie ensuite : sans compte, aucune réponse ne renseigne sur le format attendu.
-    const currentUser = await AccountsServicesImpl.requireUser()
+    // Les droits d'abord, la saisie ensuite : sans eux, aucune réponse ne renseigne sur le format attendu.
+    const currentUser = await AccountsServicesImpl.requirePermission("mcp:read")
     const result = mcpValidator.validateCreateToken(dto)
     if (!result.success) throw new ValidationError(result.error)
     const { token, expiresAt, resource } =
