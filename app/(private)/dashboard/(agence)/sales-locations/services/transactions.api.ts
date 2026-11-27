@@ -1,10 +1,11 @@
 import { readHttpError } from "@/core/http/http-errors"
 import {
-  DeleteManyTransactionsResultSchema,
+  ManyTransactionsResultSchema,
   TransactionCollectionSchema,
   TransactionSchema,
   type CreateTransactionDto,
   type ListTransactionsDto,
+  type SetStatusManyTransactionsDto,
   type UpdateTransactionDto,
 } from "@/features/transactions/dto/schema"
 import { toQueryString } from "@/lib/query-string"
@@ -74,5 +75,18 @@ export const removeTransactionsApi = async (ids: string[]) => {
     body: JSON.stringify({ ids }),
   })
   if (!response.ok) throw await readHttpError(response)
-  return DeleteManyTransactionsResultSchema.parse(await response.json())
+  return ManyTransactionsResultSchema.parse(await response.json())
+}
+
+// Donne le même statut à plusieurs locations ou ventes, résultat une par une, comme la suppression multiple.
+export const setTransactionsStatusApi = async (
+  dto: SetStatusManyTransactionsDto
+) => {
+  const response = await fetch(`${COLLECTION_URL}/status`, {
+    method: "POST",
+    headers: JSON_HEADERS,
+    body: JSON.stringify(dto),
+  })
+  if (!response.ok) throw await readHttpError(response)
+  return ManyTransactionsResultSchema.parse(await response.json())
 }
