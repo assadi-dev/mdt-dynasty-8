@@ -14,6 +14,7 @@ import {
 import { toPageCount } from "@/core/params"
 import { db } from "@/db"
 import { clientsWithCounts } from "@/db/schemas"
+import { personNameSearch } from "@/db/utils/person-name"
 
 import type { ListClientsQuery } from "../dto/schema"
 import type { IClientsReadRepository } from "../entities/repository"
@@ -32,19 +33,17 @@ function escapeLike(term: string) {
   return term.replace(/[\\%_]/g, "\\$&")
 }
 
-// Chaque mot doit se retrouver dans le prénom, le nom ou le téléphone, dans n'importe quel
-// ordre : « dupont jean » et « jean dupont » trouvent le même client.
+// Chaque mot doit se retrouver dans le nom du client ou son téléphone, dans n'importe quel
+// ordre : « dupont jean » et « jean dupont » trouvent le même client. Le nom se compare sans accents
+// ni différence d'apostrophe (`personNameSearch`).
 function searchFilter(search: string): SQL | undefined {
   const terms = search.split(/\s+/).filter(Boolean)
   if (terms.length === 0) return undefined
+  const matchesName = personNameSearch(clientsWithCounts)
   return and(
     ...terms.map((term) => {
       const pattern = `%${escapeLike(term)}%`
-      return or(
-        ilike(clientsWithCounts.firstName, pattern),
-        ilike(clientsWithCounts.lastName, pattern),
-        ilike(clientsWithCounts.phone, pattern)
-      )
+      return or(matchesName(pattern), ilike(clientsWithCounts.phone, pattern))
     })
   )
 }
