@@ -28,6 +28,8 @@ import {
   fetchTransactionCollectionApi,
   removeTransactionApi,
   removeTransactionsApi,
+  setTransactionsStatusApi,
+  updateTransactionApi,
 } from "../services/transactions.api"
 import { TRANSACTIONS } from "../services/transactions.queries"
 import type { TransactionAbilities } from "../types/transaction"
@@ -36,6 +38,8 @@ vi.mock("../services/transactions.api", () => ({
   fetchTransactionCollectionApi: vi.fn(),
   removeTransactionApi: vi.fn(),
   removeTransactionsApi: vi.fn(),
+  setTransactionsStatusApi: vi.fn(),
+  updateTransactionApi: vi.fn(),
 }))
 // Les choix du panneau « Filtres » : les catégories de biens (page Biens) et les types de transaction (page
 // Marges et taxes).
@@ -66,6 +70,8 @@ vi.mock("@/lib/toaster", () => ({
 const fetchTransactions = vi.mocked(fetchTransactionCollectionApi)
 const removeOne = vi.mocked(removeTransactionApi)
 const removeMany = vi.mocked(removeTransactionsApi)
+const setStatusMany = vi.mocked(setTransactionsStatusApi)
+const updateOne = vi.mocked(updateTransactionApi)
 const fetchCategories = vi.mocked(fetchPropertyCategoryCollectionApi)
 const fetchTypes = vi.mocked(fetchMarginCollectionApi)
 const fetchZones = vi.mocked(fetchZoneCollectionApi)
@@ -848,5 +854,217 @@ describe("suppression", () => {
       })
     )
     expect(screen.getByRole("alertdialog")).toBeInTheDocument()
+  })
+})
+
+describe("changement de statut", () => {
+  const statusButton = (name: string, status: string) =>
+    screen.findByRole("button", {
+      name: TRANSACTION.statusButton(name, status),
+    })
+  const choice = (dialog: HTMLElement, label: string) =>
+    within(dialog).getByRole("radio", { name: new RegExp(label) })
+  const apply = (dialog: HTMLElement) =>
+    within(dialog).getByRole("button", { name: TRANSACTION.button.apply })
+
+  // La sélection multiple choisit son statut dans un menu déroulant.
+  const statusMenu = (dialog: HTMLElement) =>
+    within(dialog).getByRole("combobox", {
+      name: TRANSACTION.statusDialog.label,
+    })
+  async function pickInMenu(dialog: HTMLElement, label: string) {
+    press(statusMenu(dialog))
+    press(await screen.findByRole("option", { name: new RegExp(label) }))
+  }
+
+  async function selectBoth() {
+    for (const label of [
+      "Eli House — Mitch Crown",
+      "Appart Lesters — Clarck Allen",
+    ]) {
+      fireEvent.click(
+        await screen.findByRole("checkbox", {
+          name: `${LIST.table.selectRow} ${label}`,
+        })
+      )
+    }
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: TRANSACTION.button.setStatus,
+      })
+    )
+    return screen.findByRole("dialog", {
+      name: TRANSACTION.statusDialog.manyTitle(2),
+    })
+  }
+
+  test("un clic sur la pastille : le statut actuel est coché, « Appliquer » attend un autre statut", async () => {
+    updateOne.mockResolvedValue(transaction({ status: "missing" }))
+    const { invalidate } = renderPage()
+    fireEvent.click(
+      await statusButton("Eli House — Mitch Crown", TRANSACTION.status.ongoing)
+    )
+
+    const dialog = await screen.findByRole("dialog", {
+      name: TRANSACTION.statusDialog.title,
+    })
+    expect(dialog).toHaveTextContent("Eli House — Mitch Crown")
+    expect(within(dialog).getAllByRole("radio")).toHaveLength(
+      TRANSACTION_STATUSES.length
+    )
+    expect(choice(dialog, TRANSACTION.status.ongoing)).toBeChecked()
+    expect(apply(dialog)).toBeDisabled()
+
+    press(choice(dialog, TRANSACTION.status.missing))
+    // Rien n'est changé avant « Appliquer ».
+    expect(updateOne).not.toHaveBeenCalled()
+    fireEvent.click(apply(dialog))
+
+    await waitFor(() =>
+      expect(toast.success).toHaveBeenCalledWith({
+        title: TRANSACTION.success.update,
+      })
+    )
+    expect(updateOne).toHaveBeenCalledWith("s1", { status: "missing" })
+    expect(setStatusMany).not.toHaveBeenCalled()
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: TRANSACTIONS.collection,
+    })
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
+  })
+
+  test("un échec sur une ligne : toast d'erreur, la fenêtre reste ouverte avec le choix", async () => {
+    updateOne.mockRejectedValue(new NotFound("Location ou vente introuvable."))
+    renderPage()
+    fireEvent.click(
+      await statusButton("Eli House — Mitch Crown", TRANSACTION.status.ongoing)
+    )
+    const dialog = await screen.findByRole("dialog")
+    press(choice(dialog, TRANSACTION.status.deceased))
+    fireEvent.click(apply(dialog))
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith({
+        title: TRANSACTION.error.update,
+        description: "Location ou vente introuvable.",
+      })
+    )
+    expect(choice(dialog, TRANSACTION.status.deceased)).toBeChecked()
+  })
+
+  test("sélection aux statuts différents : menu déroulant vide, un seul appel groupé, la sélection se vide", async () => {
+    setStatusMany.mockResolvedValue({ success: ["s1", "s2"], fail: [] })
+    renderPage()
+    const dialog = await selectBoth()
+
+    // Un menu déroulant, pas la liste à choix unique de la pastille.
+    expect(within(dialog).queryByRole("radio")).not.toBeInTheDocument()
+    expect(statusMenu(dialog)).toHaveTextContent(
+      TRANSACTION.statusDialog.placeholder
+    )
+    expect(apply(dialog)).toBeDisabled()
+    await pickInMenu(dialog, TRANSACTION.status.investigation)
+    expect(statusMenu(dialog)).toHaveTextContent(
+      TRANSACTION.status.investigation
+    )
+    fireEvent.click(apply(dialog))
+
+    await waitFor(() =>
+      expect(setStatusMany).toHaveBeenCalledWith({
+        ids: ["s1", "s2"],
+        status: "investigation",
+      })
+    )
+    await waitFor(() =>
+      expect(screen.queryByText(/sélectionnés?$/)).not.toBeInTheDocument()
+    )
+    expect(updateOne).not.toHaveBeenCalled()
+    expect(toast.success).toHaveBeenCalledWith({
+      title: TRANSACTION.success.setStatusMany,
+    })
+  })
+
+  test("un échec partiel : avertissement avec les raisons, la sélection reste", async () => {
+    setStatusMany.mockResolvedValue({
+      success: ["s1"],
+      fail: [{ id: "s2", reason: "Location ou vente introuvable." }],
+    })
+    renderPage()
+    const dialog = await selectBoth()
+    await pickInMenu(dialog, TRANSACTION.status.deceased)
+    fireEvent.click(apply(dialog))
+
+    await waitFor(() =>
+      expect(toast.warning).toHaveBeenCalledWith({
+        title: TRANSACTION.partial.setStatusMany,
+        description: "Location ou vente introuvable.",
+      })
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    )
+    expect(screen.getByText(/2\s+sélectionnés$/)).toBeInTheDocument()
+  })
+
+  test("sélection au même statut : le menu part de lui, « Appliquer » attend un autre", async () => {
+    fetchTransactions.mockResolvedValue(
+      page(
+        TRANSACTIONS_DATA.map((item) => ({
+          ...item,
+          status: "ongoing" as const,
+        }))
+      ) as Awaited<ReturnType<typeof fetchTransactionCollectionApi>>
+    )
+    renderPage()
+    const dialog = await selectBoth()
+    expect(statusMenu(dialog)).toHaveTextContent(TRANSACTION.status.ongoing)
+    expect(apply(dialog)).toBeDisabled()
+
+    press(statusMenu(dialog))
+    expect(
+      await screen.findByRole("option", {
+        name: new RegExp(TRANSACTION.status.ongoing),
+      })
+    ).toHaveTextContent(TRANSACTION.statusDialog.current)
+    press(
+      screen.getByRole("option", {
+        name: new RegExp(TRANSACTION.status.terminated),
+      })
+    )
+    expect(apply(dialog)).toBeEnabled()
+  })
+
+  test("sans le droit de modifier : la pastille n'est pas cliquable, pas d'action groupée", async () => {
+    renderPage("", { ...ALL, canUpdate: false })
+    const rows = await table()
+    await within(rows).findByText("Eli House")
+    expect(
+      within(rows).queryByRole("button", { name: /Changer le statut/ })
+    ).not.toBeInTheDocument()
+    expect(
+      within(rows).getByText(TRANSACTION.status.ongoing)
+    ).toBeInTheDocument()
+    fireEvent.click(within(rows).getAllByRole("checkbox")[1])
+    await screen.findByText(/1\s+sélectionné$/)
+    expect(
+      screen.queryByRole("button", { name: TRANSACTION.button.setStatus })
+    ).not.toBeInTheDocument()
+  })
+
+  test("avec le seul droit de modifier : cases et « Changer le statut », sans « Supprimer »", async () => {
+    renderPage("", { ...ALL, canDelete: false })
+    const rows = await table()
+    await within(rows).findByText("Eli House")
+    fireEvent.click(within(rows).getAllByRole("checkbox")[1])
+    expect(
+      await screen.findByRole("button", {
+        name: TRANSACTION.button.setStatus,
+      })
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByRole("button", { name: TRANSACTION.button.deleteMany })
+    ).not.toBeInTheDocument()
   })
 })

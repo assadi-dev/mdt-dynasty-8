@@ -32,6 +32,8 @@ export default async function ProfilPage() {
     profile,
   })
 
+  const permissions = currentUser.role?.permissions ?? []
+
   return (
     <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]">
       <ProfileCard
@@ -50,13 +52,14 @@ export default async function ProfilPage() {
         passwordAgeLabel={view.passwordAgeLabel}
         isAdmin={currentUser.role?.kind === "system"}
         canReadActivities={RolesServicesImpl.hasPermission(
-          currentUser.role?.permissions ?? [],
+          permissions,
           "audit-log:read"
         )}
-        canReadMcp={RolesServicesImpl.hasPermission(
-          currentUser.role?.permissions ?? [],
-          "mcp:read"
-        )}
+        canReadMcp={RolesServicesImpl.hasPermission(permissions, "mcp:read")}
+        canWriteMcp={
+          RolesServicesImpl.hasPermission(permissions, "mcp:write") &&
+          RolesServicesImpl.hasPermission(permissions, "transaction:update")
+        }
         mcpUrl={McpServicesImpl.endpointUrl()}
       />
     </div>

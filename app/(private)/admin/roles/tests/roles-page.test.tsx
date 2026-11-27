@@ -40,7 +40,7 @@ vi.mock("@/lib/toaster", () => ({
 }))
 // Les rôles se relisent aussi sur d'autres pages : leurs clés suffisent, sans charger leurs services.
 vi.mock(
-  "@/app/(private)/dashboard/(entreprise)/employes/services/employees.queries",
+  "@/app/(private)/dashboard/(entreprise)/employees/services/employees.queries",
   () => ({ EMPLOYEES: { grades: ["g"], collection: ["c"] } })
 )
 vi.mock(

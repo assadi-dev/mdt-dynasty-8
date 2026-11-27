@@ -6,6 +6,10 @@ import {
   CLIENT_SORT_FIELDS,
 } from "@/features/clients/dto/schema"
 import {
+  EMPLOYEE_SORT_FIELDS,
+  EMPLOYEE_STATUSES,
+} from "@/features/employees/dto/schema"
+import {
   TRANSACTION_SORT_FIELDS,
   TRANSACTION_STATUSES,
 } from "@/features/transactions/dto/schema"
@@ -214,6 +218,98 @@ export const mcpListClientTransactionsInputSchema = z.object({
 
 export type McpListClientTransactionsInput = z.infer<
   typeof mcpListClientTransactionsInputSchema
+>
+
+// Les libellés de l'interface pour le statut du compte d'un employé.
+export const MCP_EMPLOYEE_STATUS_LABELS = {
+  active: "Actif",
+  suspended: "Suspendu",
+} as const satisfies Record<(typeof EMPLOYEE_STATUSES)[number], string>
+
+export const mcpListEmployeesInputSchema = z.object({
+  search: z
+    .string()
+    .max(CLIENT_SEARCH_MAX_LENGTH)
+    .optional()
+    .describe(
+      "Mots à retrouver dans le prénom, le nom, le téléphone ou l'IBAN de l'employé (tous les mots, quel que soit l'ordre)."
+    ),
+  status: z
+    .enum(EMPLOYEE_STATUSES)
+    .optional()
+    .describe(
+      "active : comptes actifs ; suspended : comptes suspendus. Absent : tous."
+    ),
+  roleIds: z
+    .array(z.string().trim().min(1))
+    .min(1)
+    .optional()
+    .describe(
+      "Identifiants des grades (rôles), l'un ou l'autre. Les valeurs viennent de `get_filter_options` (section `grades`)."
+    ),
+  zoneIds: z
+    .array(z.string().trim().min(1))
+    .min(1)
+    .optional()
+    .describe(
+      "Identifiants des zones d'affectation (Nord, Sud…), l'une ou l'autre. Les valeurs viennent de `get_filter_options` (section `zones`)."
+    ),
+  sector: z
+    .string()
+    .trim()
+    .min(1)
+    .optional()
+    .describe(
+      "Libellé exact d'un secteur de la fiche (texte libre, tel qu'il apparaît dans le champ `sectors` d'un employé)."
+    ),
+  orderBy: z
+    .enum(EMPLOYEE_SORT_FIELDS)
+    .optional()
+    .describe(
+      "Champ de tri : lastName (nom), firstName (prénom), createdAt (création, défaut) ou updatedAt (dernière modification)."
+    ),
+  ...paginationFields,
+})
+
+export type McpListEmployeesInput = z.infer<typeof mcpListEmployeesInputSchema>
+
+export const mcpGetEmployeeInputSchema = z.object({
+  id: idField("de l'employé"),
+})
+
+export type McpGetEmployeeInput = z.infer<typeof mcpGetEmployeeInputSchema>
+
+// Un changement groupé par l'assistant ne dépasse pas ce qu'une page montre : l'utilisateur peut relire ce qui va changer.
+export const MCP_STATUS_BATCH_MAX = MCP_PAGE_SIZE_MAX
+
+const newStatusField = z
+  .enum(TRANSACTION_STATUSES)
+  .describe(
+    "Nouveau statut : ongoing (En cours), terminated (Résilié), investigation (Perquisition), missing (Disparition), deceased (Décès)."
+  )
+
+export const mcpSetTransactionStatusInputSchema = z.object({
+  id: idField("de la location ou de la vente"),
+  status: newStatusField,
+})
+
+export type McpSetTransactionStatusInput = z.infer<
+  typeof mcpSetTransactionStatusInputSchema
+>
+
+export const mcpSetManyTransactionsStatusInputSchema = z.object({
+  ids: z
+    .array(idField("d'une location ou d'une vente"))
+    .min(1)
+    .max(MCP_STATUS_BATCH_MAX)
+    .describe(
+      `Identifiants des locations et ventes à changer (champ \`id\` rendu par \`list_transactions\`), de 1 à ${MCP_STATUS_BATCH_MAX}.`
+    ),
+  status: newStatusField,
+})
+
+export type McpSetManyTransactionsStatusInput = z.infer<
+  typeof mcpSetManyTransactionsStatusInputSchema
 >
 
 // `get_filter_options` ne prend aucun paramètre.

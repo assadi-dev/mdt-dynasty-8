@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, test, vi } from "vitest"
 
+import { EmployeesServicesImpl } from "@/features/employees/services"
 import { PropertyCategoriesServicesImpl } from "@/features/property-categories/services"
 import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { TransactionTypesServicesImpl } from "@/features/transaction-types/services"
@@ -10,6 +11,9 @@ import { ForbiddenError } from "@/lib/errors"
 import { registerGetFilterOptionsTool } from "../tools/get-filter-options"
 import { declaredTool, jsonOf } from "./declared-tool"
 
+vi.mock("@/features/employees/services", () => ({
+  EmployeesServicesImpl: { grades: vi.fn() },
+}))
 vi.mock("@/features/zones/services", () => ({
   ZonesServicesImpl: { collections: vi.fn() },
 }))
@@ -23,6 +27,7 @@ vi.mock("@/features/property-categories/services", () => ({
   PropertyCategoriesServicesImpl: { visible: vi.fn() },
 }))
 
+const employees = vi.mocked(EmployeesServicesImpl)
 const zones = vi.mocked(ZonesServicesImpl)
 const types = vi.mocked(TransactionTypesServicesImpl)
 const propertyTypes = vi.mocked(PropertyTypesServicesImpl)
@@ -64,6 +69,10 @@ beforeEach(() => {
   )
   propertyTypes.visible.mockResolvedValue([{ id: "pt1", name: "Appartement" }])
   categories.visible.mockResolvedValue([{ id: "cat1", name: "Luxe" }])
+  employees.grades.mockResolvedValue([
+    { id: "r0", name: "Admin", level: 0, kind: "system", assignable: false },
+    { id: "r1", name: "Patron", level: 1, kind: "default", assignable: false },
+  ])
 })
 
 describe("get_filter_options", () => {
@@ -102,6 +111,32 @@ describe("get_filter_options", () => {
     expect(options.propertyCategories).toEqual([{ id: "cat1", name: "Luxe" }])
     expect(options.unavailable).toEqual([])
     expect(options.truncated).toEqual([])
+  })
+
+  test("rend les statuts des employés et les grades, sans le rôle système", async () => {
+    const options = jsonOf(
+      await declaredTool(registerGetFilterOptionsTool).handler({})
+    )
+    expect(options.employeeStatuses).toEqual([
+      { value: "active", label: "Actif" },
+      { value: "suspended", label: "Suspendu" },
+    ])
+    expect(options.grades).toEqual([{ id: "r1", name: "Patron", level: 1 }])
+  })
+
+  test("sans droit sur les employés, les grades sont nuls et expliqués", async () => {
+    employees.grades.mockRejectedValue(new ForbiddenError("employee:read"))
+    const options = jsonOf(
+      await declaredTool(registerGetFilterOptionsTool).handler({})
+    )
+    expect(options.grades).toBeNull()
+    expect(options.unavailable).toEqual([
+      {
+        section: "grades",
+        reason: expect.stringContaining("employee:read"),
+      },
+    ])
+    expect(options.zones).toHaveLength(1)
   })
 
   test("une section refusée au rôle est nulle et expliquée, les autres restent lues", async () => {

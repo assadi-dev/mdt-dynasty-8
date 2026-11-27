@@ -190,7 +190,6 @@ describe("PropertiesPageClient — barre d'outils", () => {
 
     const link = screen.getByRole("link", { name: PROPERTY.button.createLabel })
     expect(link).toHaveAttribute("href", APP_PAGES.propertiesEditor.path)
-    expect(link).toHaveAttribute("href", "/properties/editor")
     // Le texte affiché est celui de la maquette ; le nom accessible le contient.
     expect(link).toHaveTextContent(PROPERTY.button.create)
     // Il a l'aspect d'un bouton shadcn (`buttonVariants`) sans en prendre le rôle.

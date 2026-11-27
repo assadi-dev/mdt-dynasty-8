@@ -19,6 +19,8 @@ vi.mock("@/features/roles/repositories/read", () => ({
 vi.mock("@/features/roles/repositories/write", () => ({
   RolesWriteRepositoriesImpl: {},
 }))
+// Le service des rôles écrit au journal, dont les repositories chargent `@/db` : on l'isole aussi.
+vi.mock("@/features/audit/services", () => ({ AuditServicesImpl: {} }))
 
 const accounts = vi.mocked(AccountsServicesImpl)
 

@@ -11,7 +11,7 @@ import { useAccountRowActions } from "../hooks/use-account-row-actions"
 import { ACCOUNTS } from "../services/accounts.queries"
 
 vi.mock(
-  "@/app/(private)/dashboard/(entreprise)/employes/services/employees.api",
+  "@/app/(private)/dashboard/(entreprise)/employees/services/employees.api",
   async (importOriginal) => ({
     ...(await importOriginal<object>()),
     removeEmployeeApi: vi.fn(),

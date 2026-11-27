@@ -7,7 +7,11 @@ export type ToolResult = {
 
 type ToolConfig = {
   description?: string
-  annotations?: { readOnlyHint?: boolean }
+  annotations?: {
+    readOnlyHint?: boolean
+    destructiveHint?: boolean
+    idempotentHint?: boolean
+  }
   inputSchema?: { safeParse: (input: unknown) => { success: boolean } }
 }
 

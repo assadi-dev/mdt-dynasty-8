@@ -25,8 +25,8 @@ export const TRANSACTION_KEY_NUMBER_MAX_LENGTH = 50
 export const TRANSACTION_INVOICE_NUMBER_MAX_LENGTH = 50
 // Plafond des taxes cochées pour une transaction : borne la taille de la requête et du JSON.
 export const TRANSACTION_TAXES_MAX = 20
-// Plafond d'une suppression multiple : borne la taille de la requête SQL.
-export const DELETE_MANY_TRANSACTIONS_MAX = 100
+// Plafond d'une action multiple (suppression, changement de statut) : borne la taille de la requête SQL.
+export const MANY_TRANSACTIONS_MAX = 100
 
 // Colonnes sur lesquelles la liste se trie : `property`, `client` et `seller` trient par nom du bien, nom
 // de famille du client et nom de famille du vendeur.
@@ -110,15 +110,15 @@ export type Transaction = z.infer<typeof TransactionSchema>
 // Réponse de `GET /transactions` que le front valide.
 export const TransactionCollectionSchema = paginatedSchema(TransactionSchema)
 
-// Résultat de la suppression de plusieurs transactions, une par une : les ids traités, et pour chaque
-// échec son id et sa raison (un message écrit pour l'utilisateur).
-export const DeleteManyTransactionsResultSchema = z.object({
+// Résultat d'une action sur plusieurs transactions (suppression, changement de statut), une par une : les ids
+// traités, et pour chaque échec son id et sa raison (un message écrit pour l'utilisateur).
+export const ManyTransactionsResultSchema = z.object({
   success: z.array(z.string()),
   fail: z.array(z.object({ id: z.string(), reason: z.string() })),
 })
 
-export type DeleteManyTransactionsResult = z.infer<
-  typeof DeleteManyTransactionsResultSchema
+export type ManyTransactionsResult = z.infer<
+  typeof ManyTransactionsResultSchema
 >
 
 export const transactionIdSchema = z
@@ -248,19 +248,31 @@ export type ListTransactionsQuery = z.infer<typeof listTransactionsSchema>
 // celui qu'on demande).
 export type ListClientTransactionsDto = Omit<ListTransactionsDto, "clientId">
 
-// La sélection d'une action multiple : 1 à `DELETE_MANY_TRANSACTIONS_MAX` identifiants.
+// La sélection d'une action multiple : 1 à `MANY_TRANSACTIONS_MAX` identifiants.
+const manyTransactionIdsSchema = z
+  .array(transactionIdSchema)
+  .min(1, "Sélectionnez au moins une location ou vente.")
+  .max(
+    MANY_TRANSACTIONS_MAX,
+    `Pas plus de ${MANY_TRANSACTIONS_MAX} locations ou ventes à la fois.`
+  )
+  // Un identifiant coché deux fois ne compte qu'une fois.
+  .transform((ids) => [...new Set(ids)])
+
 export const deleteManyTransactionsSchema = z.object({
-  ids: z
-    .array(transactionIdSchema)
-    .min(1, "Sélectionnez au moins une location ou vente.")
-    .max(
-      DELETE_MANY_TRANSACTIONS_MAX,
-      `Pas plus de ${DELETE_MANY_TRANSACTIONS_MAX} locations ou ventes à la fois.`
-    )
-    // Un identifiant coché deux fois ne compte qu'une fois.
-    .transform((ids) => [...new Set(ids)]),
+  ids: manyTransactionIdsSchema,
 })
 
 export type DeleteManyTransactionsDto = z.input<
   typeof deleteManyTransactionsSchema
+>
+
+// Donner le même statut à plusieurs transactions.
+export const setStatusManyTransactionsSchema = z.object({
+  ids: manyTransactionIdsSchema,
+  status: editableFields.status,
+})
+
+export type SetStatusManyTransactionsDto = z.input<
+  typeof setStatusManyTransactionsSchema
 >

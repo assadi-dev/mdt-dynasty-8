@@ -3,19 +3,23 @@
 import type { Transaction } from "@/features/transactions/dto/schema"
 
 import { useDeleteTransactionsModal } from "./use-delete-transactions-modal"
+import { useSetTransactionsStatusModal } from "./use-set-transactions-status-modal"
 
-// Les actions groupées de la barre de sélection : pour l'instant « Supprimer », qui ouvre la confirmation (la
-// même fenêtre que l'action de ligne). La sélection se vide (`onDeleted`) une fois les transactions
-// supprimées ; sur un échec, même partiel, elle reste pour un nouvel essai.
+// Les actions groupées de la barre de sélection. `setStatus` ouvre la fenêtre de choix du statut et `remove` la
+// confirmation de suppression (les mêmes fenêtres que les actions de ligne). La sélection se vide (`onDone`) une
+// fois les statuts changés ou les transactions supprimées.
 export function useTransactionsSelectionActions({
-  onDeleted,
+  onDone,
 }: {
-  onDeleted: () => void
+  onDone: () => void
 }) {
+  const requestStatus = useSetTransactionsStatusModal()
   const requestDelete = useDeleteTransactionsModal()
 
   return {
+    setStatus: (transactions: Transaction[]) =>
+      requestStatus(transactions, onDone),
     remove: (transactions: Transaction[]) =>
-      requestDelete(transactions, onDeleted),
+      requestDelete(transactions, onDone),
   }
 }

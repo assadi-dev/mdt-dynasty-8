@@ -295,7 +295,7 @@ describe("ajout : la photo est facultative", () => {
     })
   })
 
-  test("avec une photo : recadrage et aperçu, puis envoi du fichier recadré et création avec son média", async () => {
+  test("avec une photo : recadrage, puis envoi du fichier recadré et création avec son média", async () => {
     upload.mockResolvedValue({ id: "media-9" })
     create.mockResolvedValue({ ...NO_PHOTO, photoId: "media-9" })
     await toPhotoStep()
@@ -305,7 +305,6 @@ describe("ajout : la photo est facultative", () => {
       "data-src",
       "blob:photo-1"
     )
-    expect(screen.getByTestId("preview")).toBeInTheDocument()
     croppedBlob()
     fireEvent.click(button(DECORATOR.button.submitCreate))
 

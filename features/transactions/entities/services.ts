@@ -3,9 +3,10 @@ import type { Paginated } from "@/core/params"
 import type {
   CreateTransactionDto,
   DeleteManyTransactionsDto,
-  DeleteManyTransactionsResult,
   ListClientTransactionsDto,
   ListTransactionsDto,
+  ManyTransactionsResult,
+  SetStatusManyTransactionsDto,
   Transaction,
   UpdateTransactionDto,
 } from "../dto/schema"
@@ -37,12 +38,17 @@ export type TransactionsServices = {
   create(dto: CreateTransactionDto): Promise<Transaction>
   // `transaction:update`. Modification partielle du statut, des clés et de la facture. Lève NotFound.
   update(id: string, dto: UpdateTransactionDto): Promise<Transaction>
+  // `transaction:update`. Donne le même statut à plusieurs transactions, résultat transaction par transaction :
+  // celles qui l'ont déjà sont des réussites (rien ne change pour elles), un identifiant inconnu ou supprimé est
+  // en `fail` avec sa raison, sans faire échouer les autres. Le suivi des statistiques suit, dans la même
+  // transaction SQL. Ne lève que pour une entrée invalide ou un accès refusé.
+  setStatusMany(
+    dto: SetStatusManyTransactionsDto
+  ): Promise<ManyTransactionsResult>
   // `transaction:delete`. Suppression douce. Lève NotFound.
   delete(id: string): Promise<void>
   // `transaction:delete`. Suppression douce de plusieurs transactions, résultat transaction par
   // transaction : un identifiant inconnu ou déjà supprimé est en `fail` avec sa raison, sans faire échouer
   // les autres. Ne lève que pour une entrée invalide ou un accès refusé.
-  deleteMany(
-    dto: DeleteManyTransactionsDto
-  ): Promise<DeleteManyTransactionsResult>
+  deleteMany(dto: DeleteManyTransactionsDto): Promise<ManyTransactionsResult>
 }

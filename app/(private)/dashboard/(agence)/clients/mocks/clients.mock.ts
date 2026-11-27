@@ -94,8 +94,8 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const idOf = (index: number) =>
   `mock-client-${String(index + 1).padStart(3, "0")}`
 
-// Les clients de départ ont été ajoutés jour après jour jusqu'à aujourd'hui : un client ajouté
-// ensuite est toujours le plus récent.
+// Les clients de départ ont été ajoutés un par jour, le premier de la liste le plus récemment (hier) : la page, les
+// plus récents d'abord, les montre dans l'ordre de la maquette. Un client ajouté ensuite passe devant.
 function seedClients(): Client[] {
   const now = Date.now()
   return SEED.map(
@@ -111,7 +111,7 @@ function seedClients(): Client[] {
       ],
       index
     ) => {
-      const createdAt = new Date(now - (SEED.length - index) * DAY_MS)
+      const createdAt = new Date(now - (index + 1) * DAY_MS)
       return {
         id: idOf(index),
         lastName,

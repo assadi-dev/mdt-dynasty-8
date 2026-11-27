@@ -10,6 +10,7 @@ import {
 import { NuqsTestingAdapter } from "nuqs/adapters/testing"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
+import { APP_PAGES } from "@/core/page-and-routes"
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { LIST } from "@/constants/list"
 import { PROPERTY, PROPERTY_FALLBACK_IMAGE } from "@/constants/property"
@@ -261,7 +262,9 @@ describe("vue cartes", () => {
 
     const veil = (card: HTMLElement) =>
       card.querySelector("div[aria-hidden='true'].absolute")
-    expect(veil(await cardOf("Maison Grapeseed"))).toHaveClass("bg-background/65")
+    expect(veil(await cardOf("Maison Grapeseed"))).toHaveClass(
+      "bg-background/65"
+    )
     expect(veil(await cardOf("Bureau Downtown"))).toBeNull()
   })
 
@@ -282,7 +285,7 @@ describe("vue cartes", () => {
     ).toBeInTheDocument()
     expect(
       screen.getByRole("link", { name: PROPERTY.button.createLabel })
-    ).toHaveAttribute("href", "/properties/editor")
+    ).toHaveAttribute("href", APP_PAGES.propertiesEditor.path)
     expect(
       screen.queryByRole("button", { name: LIST.table.columnsLabel })
     ).not.toBeInTheDocument()
@@ -497,7 +500,7 @@ describe("dans une carte", () => {
     ])
 
     press(items[0])
-    expect(router.push).toHaveBeenCalledWith(`/properties/editor/${id}`)
+    expect(router.push).toHaveBeenCalledWith(APP_PAGES.propertyEditor(id).path)
   })
 
   test("« Supprimer » demande confirmation, puis retire la carte", async () => {

@@ -287,8 +287,9 @@ describe("validateList", () => {
       }).data
     ).toMatchObject({ statuses: ["ongoing", "terminated"] })
     expect(
-      transactionsValidator.validateList({ statuses: ["missing", "investigation"] })
-        .data
+      transactionsValidator.validateList({
+        statuses: ["missing", "investigation"],
+      }).data
     ).toMatchObject({ statuses: ["missing", "investigation"] })
     for (const statuses of [" ", "ongoing,En cours", ["ONGOING"], []]) {
       const result = transactionsValidator.validateList({ statuses })
@@ -382,6 +383,27 @@ describe("validateDeleteMany", () => {
         ids: Array.from({ length: 101 }, (_, i) => `id-${i}`),
       }).success
     ).toBe(false)
+  })
+})
+
+describe("validateSetStatusMany", () => {
+  test("accepte des identifiants (sans doublon) et un statut connu", () => {
+    const result = transactionsValidator.validateSetStatusMany({
+      ids: ["a", " b ", "a"],
+      status: "deceased",
+    })
+    expect(result.data).toEqual({ ids: ["a", "b"], status: "deceased" })
+  })
+
+  test("refuse une sélection vide et un statut inconnu, avec leur message", () => {
+    const result = transactionsValidator.validateSetStatusMany({
+      ids: [],
+      status: "search",
+    })
+    expect(result.error?.issues.map(({ message }) => message)).toEqual([
+      "Sélectionnez au moins une location ou vente.",
+      "Statut invalide.",
+    ])
   })
 })
 

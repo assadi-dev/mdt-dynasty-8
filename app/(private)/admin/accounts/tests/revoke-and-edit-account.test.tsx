@@ -30,7 +30,7 @@ vi.mock("../services/accounts.api", () => ({
   revokeAllAccountsSessionsApi: vi.fn(),
 }))
 vi.mock(
-  "@/app/(private)/dashboard/(entreprise)/employes/services/employees.api",
+  "@/app/(private)/dashboard/(entreprise)/employees/services/employees.api",
   async (importOriginal) => ({
     ...(await importOriginal<object>()),
     fetchEmployeeApi: vi.fn(),

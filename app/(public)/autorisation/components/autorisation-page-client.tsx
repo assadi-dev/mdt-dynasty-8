@@ -13,11 +13,14 @@ type AutorisationPageClientProps = {
   scope: string | undefined
   // `mcp:read` : sans elle, aucun accès à accorder, seulement le retour à l'application (qui reçoit un refus).
   canAllow: boolean
+  // `mcp:write` et `transaction:update` : l'application pourra aussi changer le statut des locations et ventes.
+  canWrite: boolean
 }
 
 export function AutorisationPageClient({
   scope,
   canAllow,
+  canWrite,
 }: AutorisationPageClientProps) {
   const consent = useConsent()
 
@@ -48,7 +51,8 @@ export function AutorisationPageClient({
   const scopes = (scope ?? "").split(" ").filter(Boolean)
   const items = [
     ...scopes.map((name) => CONSENT.scopes[name] ?? name),
-    CONSENT.data,
+    CONSENT.data.read,
+    canWrite ? CONSENT.data.write : CONSENT.data.readOnly,
   ]
 
   return (

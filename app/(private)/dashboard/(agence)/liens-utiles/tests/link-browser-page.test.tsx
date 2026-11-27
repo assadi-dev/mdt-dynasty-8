@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
+import { APP_PAGES } from "@/core/page-and-routes"
 import { NotFound } from "@/core/http/http-errors"
 import type { Link, LinkFrameStatus } from "@/features/links/dto/schema"
 
@@ -356,7 +357,7 @@ describe("le lien", () => {
     expect(await screen.findByText("Lien introuvable")).toBeInTheDocument()
     expect(
       screen.getByRole("link", { name: "Retour aux liens utiles" })
-    ).toHaveAttribute("href", "/liens-utiles")
+    ).toHaveAttribute("href", APP_PAGES.links.path)
     expect(api.frame).not.toHaveBeenCalled()
   })
 

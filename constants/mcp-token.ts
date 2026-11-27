@@ -2,8 +2,12 @@
 // (Claude Code, MCP Inspector…). Le toast d'erreur part du hook (`use-mcp-token-mutation.ts`).
 export const MCP_TOKEN = {
   title: "Jeton MCP",
-  description:
-    "Un accès à votre compte pour un assistant IA (Claude Code, MCP Inspector…). Il lit les clients et les transactions avec les droits de votre rôle, sans rien modifier.",
+  // Selon que le rôle permet à l'assistant d'écrire (`mcp:write` et `transaction:update`) ou non.
+  description: {
+    read: "Un accès à votre compte pour un assistant IA (Claude Code, MCP Inspector…). Il lit les clients, les transactions et les employés avec les droits de votre rôle, sans rien modifier.",
+    write:
+      "Un accès à votre compte pour un assistant IA (Claude Code, MCP Inspector…). Avec les droits de votre rôle, il lit les clients, les transactions et les employés, et peut changer le statut des locations et ventes.",
+  },
   // L'adresse du serveur MCP (`McpServicesImpl.endpointUrl`), toujours visible : c'est elle, avec le jeton, qu'on donne à l'assistant.
   endpoint: {
     label: "Adresse du serveur MCP",

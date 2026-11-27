@@ -30,7 +30,7 @@ Tout le contenu (UI, code métier, commits, docs) est en **français**.
 - **Better Auth 1.7** (email + mot de passe, sans inscription publique) — voir la section
   « Authentification et RBAC » ; agent `auth-expert`. Serveur d'autorisation OAuth 2.1 des assistants IA :
   `@better-auth/mcp`, `@better-auth/cimd`, `@better-auth/oauth-provider`.
-- **MCP** (`@modelcontextprotocol/server` v2) : le serveur que lisent Claude et ChatGPT, `POST /api/mcp`
+- **MCP** (`@modelcontextprotocol/server` v2) : le serveur qu'utilisent Claude et ChatGPT, `POST /api/mcp`
   (`features/mcp/`) — cf. `decisions/serveur-mcp.md`.
 - **Drizzle ORM 0.45 + node-postgres** sur PostgreSQL 17 (image pgvector). Client `db`
   exporté par `@/db` (= `database/drizzle/index.ts`), schémas importables via
@@ -231,7 +231,8 @@ besoin, jamais de dossier vide.
   suspendu, rôle). Les actions sensibles du compte exigent toujours le cookie. Page d'autorisation `/autorisation`. **Tout l'accès demande `mcp:read`** (le rôle
   système l'a d'office), vérifiée à chaque requête dans `McpServicesImpl.handle` (403 sinon, jetons déjà émis compris) ; `/autorisation` ne propose alors que de
   revenir à l'application. Qui l'a génère un jeton à son nom (de 1 h à 12 mois, ou « Jamais » = 10 ans) dans « Mon profil › MCP » (`POST /api/v1/mcp-token`,
-  `account.mcp-token-created`) ; sans elle, l'onglet est masqué.
+  `account.mcp-token-created`) ; sans elle, l'onglet est masqué. **Écrire demande en plus `mcp:write`** (opt-in elle aussi) et la permission de la donnée :
+  seuls `set_transaction_status` et `set_many_transactions_status` écrivent (statut des locations et ventes, `transaction:update`).
 - **Vérification des droits** : uniquement dans les `services.ts`, via
   `AccountsServicesImpl.requireUser()` / `requirePermission("resource:action")`, qui lèvent
   `UnauthenticatedError` (401) ou `ForbiddenError` (403).
@@ -420,6 +421,10 @@ via URL signée ou publique selon que le bien est publié.
   routes de découverte `app/.well-known/`, page `/autorisation`, six outils en lecture seule (`list_clients`, `get_client`, `list_transactions`, `get_transaction`, `list_client_transactions`,
   `get_filter_options`), migration `0038` ; **parcours complet et outils vérifiés en local** (navigateur, jeton, rôles Admin et Employé) ; **essayé avec Claude et
   ChatGPT : fonctionnel** (24/11/2026) ; carte « Jeton MCP » dans Mon profil › MCP — cf. `decisions/serveur-mcp.md`.
+- Serveur MCP, employés et statuts (27/11/2026, branche `feat/mcp-employes-statuts`) : `list_employees` et `get_employee` (fiche complète, IBAN compris,
+  sans adresse de photo), `grades` dans `get_filter_options`, et les deux premiers outils qui écrivent, `set_transaction_status` /
+  `set_many_transactions_status` (`mcp:write` + `transaction:update`) ; vérifié sur une copie de la base locale, **pas encore avec un client réel** —
+  cf. `decisions/serveur-mcp.md`.
 - Feature `imports` en place (19/11/2026) : reprise des biens (`POST /api/v1/import/property` : retrouvés par leur nom, mis à jour ou créés) et des locations et ventes de la V1 par `POST /api/v1/import/transaction` (chaque transaction et chaque bien repris inscrit son ajout dans `audit_logs`, à sa date de création de la V1, créé ou mis à jour à la relance — 24/11/2026 : auteur = le vendeur pour une transaction, la session pour un bien ; les décorateurs et employés, créés par l'API ordinaire, datent leur ligne de la création imposée pour le rôle système ; permission `import:run`,
   **réservée au rôle système**), appelée par l'outil Tauri de `dynasty-backup/tools` ; idempotente, sans traçabilité des identifiants (les fiches se
   retrouvent par leur identité), vendeurs supprimés de la V1 repris en fiches archivées, clients « entreprise » — cf. `decisions/reprise-des-biens-v1.md`.
