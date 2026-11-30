@@ -74,6 +74,14 @@ describe("GtaMapView", () => {
     expect(markers(container)).toHaveLength(0)
   })
 
+  test("Roxwood est posée sur les tuiles, sans prendre les clics", () => {
+    const { container } = render(<GtaMapView positions={[]} />)
+
+    const roxwood = container.querySelector("img.leaflet-image-layer")
+    expect(roxwood).toHaveAttribute("src", "/maps/roxwood-atlas.webp")
+    expect(roxwood).not.toHaveClass("leaflet-interactive")
+  })
+
   test("figée, la carte ne se glisse plus (par défaut, elle se glisse)", () => {
     const mapOf = (interactive?: boolean) =>
       render(

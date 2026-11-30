@@ -40,6 +40,29 @@ Localisation de la fiche du catalogue (`maquette/decisions/bo-ajouter-bien.md`).
   (`#0fa8d2`), `isolate` pour que les calques Leaflet (z-index 1000) restent sous la topbar et les
   fenêtres.
 
+## Roxwood County (30/11/2026)
+
+La carte ajoutée au nord-ouest de Paleto Bay, demandée pour y placer des biens. Les tuiles ne la contiennent pas :
+**une image transparente** (`public/maps/roxwood-atlas.webp`, 4749 × 2636, 0,56 Mo) est posée par-dessus
+(`ImageOverlay`, `GTA_ROXWOOD`). Notre calage ne change pas : les biens déjà placés ne bougent pas. Les limites de
+la carte vont jusqu'à x −6600 et y 10000 ; les tuiles ne sont plus demandées hors de leur cadre (`GTA_TILE_BOUNDS`).
+
+- **Source** : les tuiles communautaires `asarayja/unlimited-mapfiles` (calque `roxwood`, zoom 6), choisies par
+  l'utilisateur. **Le dépôt n'a pas de licence** et Roxwood County est une carte payante d'Ambitioneers : à remplacer
+  par la minimap fournie avec la carte du serveur si on peut l'obtenir.
+- **Fabrication** (hors du dépôt, une fois) : la terre qui diffère de leur calque sans Roxwood, lacs compris, sans
+  la mer ; **Paleto Bay reste dessinée par nos tuiles**, sinon ses noms de rues se doublent : l'image ne couvre que
+  ce qu'elles montrent comme mer, plus les arrivées des deux ponts (**Bayview Bridge** à l'ouest, **Haines Memorial
+  Bridge** au bout de la presqu'île de Lombardt Bay, avec son échangeur et le chemin de terre), tracées à la main.
+  Ramenée à la grille de pixels de notre zoom 5, teintes rapprochées des nôtres (moyenne et écart type par canal,
+  mesurés sur Paleto Bay). Leur calage diffère un peu du nôtre : un décalage de 6 px à l'est et 25 px au nord (au
+  zoom 5, environ 9 et 38 unités du jeu), mesuré sur la côte de Paleto, aligne l'image sur nos tuiles.
+- **Pas vérifié en jeu** : relever les coordonnées d'un lieu connu de Roxwood et voir où tombe le repère.
+- **Pas d'adresse automatique** : les rues et quartiers de `Foxxite/GTAV-Geo-Json` ne couvrent pas Roxwood. L'adresse
+  ne se remplit pas et la fiche n'a pas de légende ; les noms de rues visibles sont dessinés dans l'image.
+- **Atlas seulement** : un choix Atlas / Satellite a été essayé le 30/11/2026 puis retiré, faute de vue satellite de
+  Roxwood.
+
 ## Repris du POC / laissé de côté
 
 | Élément du POC | Sort |

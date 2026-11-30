@@ -12,6 +12,7 @@ import {
 } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import {
+  ImageOverlay,
   MapContainer,
   Marker,
   TileLayer,
@@ -26,6 +27,8 @@ import {
   GTA_MAX_BOUNDS,
   GTA_MAX_ZOOM,
   GTA_MIN_ZOOM,
+  GTA_ROXWOOD,
+  GTA_TILE_BOUNDS,
   GTA_TILE_URL,
   toLatLng,
   toView,
@@ -346,7 +349,14 @@ export function GtaMapView({
         onSelect && "cursor-crosshair!"
       )}
     >
-      <TileLayer url={GTA_TILE_URL} noWrap tileSize={256} />
+      <TileLayer
+        url={GTA_TILE_URL}
+        bounds={GTA_TILE_BOUNDS}
+        noWrap
+        tileSize={256}
+      />
+      {/* Sans clic (par défaut) : un clic sur Roxwood place le repère comme ailleurs. */}
+      <ImageOverlay url={GTA_ROXWOOD.url} bounds={GTA_ROXWOOD.bounds} />
       {streets ? <GtaStreetLabels /> : null}
       {positions.map((position, index) => (
         <Marker
