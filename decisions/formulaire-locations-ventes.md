@@ -13,7 +13,8 @@ formulaire : `createTransactionSchema`, celui de l'API ; « Suivant » ne valide
 fait comme le bouton. La fenêtre se ferme à la réussite seulement ; un refus du serveur garde la saisie et affiche le toast d'erreur.
 
 1. **Client, bien et taxes** — le **client** est une liste avec **recherche côté serveur** (`RemoteComboboxField`, `filter={null}` de Base UI,
-   saisie temporisée 300 ms, 20 résultats) : une agence a trop de clients pour les charger d'un coup ; il montre son téléphone dessous
+   saisie temporisée 300 ms, 50 résultats (20 jusqu'au 30/11/2026), **les derniers enregistrés d'abord** — `createdAt` décroissant, demandé le 30/11/2026 ; avant : par
+   nom de A à Z) : une agence a trop de clients pour les charger d'un coup ; il montre son téléphone dessous
    (« 555-5959 · téléphone de la fiche client »). Le **bien** vient d'une **route dédiée**, `GET /api/v1/property-options` : les biens **en ligne**
    (`isOnline`), **groupés par type de propriété** (Appartement, Bureau, Garage…) dans l'ordre d'affichage des types, chaque groupe dans l'ordre de
    création des biens — une seule requête, la saisie filtre la liste chargée. Chaque ligne : couverture, nom, pastille du mode. Un bien en ligne
