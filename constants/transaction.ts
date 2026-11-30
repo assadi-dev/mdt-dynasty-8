@@ -202,6 +202,7 @@ export const TRANSACTION = {
       label: "Numéro de la clé",
       placeholder: "Ex. 21",
     },
+    totalPrice: "Prix total",
     summary: {
       partiesTitle: "Parties et transaction",
       priceTitle: "Prix détaillé",

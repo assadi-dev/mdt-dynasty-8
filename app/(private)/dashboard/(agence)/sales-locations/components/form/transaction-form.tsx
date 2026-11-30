@@ -72,6 +72,7 @@ export function TransactionForm({ state }: { state: TransactionFormState }) {
               type={state.type}
               suggestedPrice={state.suggestedPrice}
               recordedPrice={state.recordedPrice}
+              total={state.breakdown?.total ?? null}
               isEditingPrice={state.isEditingPrice}
               isTypesPending={options.isTypesPending}
               isTypesError={options.isTypesError}
