@@ -1,7 +1,14 @@
+import { existsSync } from "node:fs"
+import path from "node:path"
 import { describe, expect, test } from "vitest"
 
+import { PROPERTY_COORDINATE_MAX } from "@/features/properties/dto/schema"
+
 import {
+  GTA_MAX_BOUNDS,
   GTA_POSITION_ZOOM,
+  GTA_ROXWOOD,
+  GTA_TILE_BOUNDS,
   GTA_WORLD_CENTER,
   GTA_WORLD_ZOOM,
   toLatLng,
@@ -46,5 +53,37 @@ describe("toView", () => {
         [6000, 500],
       ],
     })
+  })
+})
+
+describe("Roxwood", () => {
+  const [[south, west], [north, east]] = GTA_ROXWOOD.bounds
+
+  test("son image est servie par l'application", () => {
+    expect(
+      existsSync(path.join(process.cwd(), "public", GTA_ROXWOOD.url))
+    ).toBe(true)
+  })
+
+  test("elle tient dans les limites de la carte : on peut s'y déplacer", () => {
+    const [[maxSouth, maxWest], [maxNorth, maxEast]] = GTA_MAX_BOUNDS
+
+    expect(south).toBeGreaterThanOrEqual(maxSouth)
+    expect(west).toBeGreaterThanOrEqual(maxWest)
+    expect(north).toBeLessThanOrEqual(maxNorth)
+    expect(east).toBeLessThanOrEqual(maxEast)
+  })
+
+  test("un bien peut s'y placer : ses coordonnées passent la limite d'un bien", () => {
+    for (const value of [south, west, north, east]) {
+      expect(Math.abs(value)).toBeLessThanOrEqual(PROPERTY_COORDINATE_MAX)
+    }
+  })
+
+  test("elle dépasse les tuiles au nord et à l'ouest : elles ne la contiennent pas", () => {
+    const [[, tileWest], [tileNorth]] = GTA_TILE_BOUNDS
+
+    expect(north).toBeGreaterThan(tileNorth)
+    expect(west).toBeLessThan(tileWest)
   })
 })
