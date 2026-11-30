@@ -52,7 +52,11 @@ export const GTA_AREAS_URL =
 // En dessous de ce zoom, les noms encombreraient la vue.
 export const GTA_STREETS_MIN_ZOOM = 3
 export const GTA_MIN_ZOOM = 1
-export const GTA_MAX_ZOOM = 5
+// Les tuiles s'arrêtent là : leur rendu d'origine n'a pas de détail au-delà.
+export const GTA_TILE_MAX_ZOOM = 5
+// Un cran de plus pour placer un repère avec précision : les images du zoom 5 y sont agrandies (un peu
+// floues). Doit rester égal à `PROPERTY_MAP_ZOOM_MAX`, la limite du zoom enregistré avec un bien.
+export const GTA_MAX_ZOOM = 6
 // Zoom sur un repère seul : le quartier est lisible autour du bien.
 export const GTA_POSITION_ZOOM = 4
 // Zoom de la vue d'ensemble, sans repère.

@@ -29,6 +29,7 @@ import {
   GTA_MIN_ZOOM,
   GTA_ROXWOOD,
   GTA_TILE_BOUNDS,
+  GTA_TILE_MAX_ZOOM,
   GTA_TILE_URL,
   toLatLng,
   toView,
@@ -352,6 +353,7 @@ export function GtaMapView({
       <TileLayer
         url={GTA_TILE_URL}
         bounds={GTA_TILE_BOUNDS}
+        maxNativeZoom={GTA_TILE_MAX_ZOOM}
         noWrap
         tileSize={256}
       />

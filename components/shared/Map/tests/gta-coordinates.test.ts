@@ -2,10 +2,16 @@ import { existsSync } from "node:fs"
 import path from "node:path"
 import { describe, expect, test } from "vitest"
 
-import { PROPERTY_COORDINATE_MAX } from "@/features/properties/dto/schema"
+import {
+  PROPERTY_COORDINATE_MAX,
+  PROPERTY_MAP_ZOOM_MAX,
+  PROPERTY_MAP_ZOOM_MIN,
+} from "@/features/properties/dto/schema"
 
 import {
   GTA_MAX_BOUNDS,
+  GTA_MAX_ZOOM,
+  GTA_MIN_ZOOM,
   GTA_POSITION_ZOOM,
   GTA_ROXWOOD,
   GTA_TILE_BOUNDS,
@@ -53,6 +59,15 @@ describe("toView", () => {
         [6000, 500],
       ],
     })
+  })
+})
+
+describe("les zooms", () => {
+  test("tout zoom atteint sur la carte peut s'enregistrer avec un bien", () => {
+    expect([GTA_MIN_ZOOM, GTA_MAX_ZOOM]).toEqual([
+      PROPERTY_MAP_ZOOM_MIN,
+      PROPERTY_MAP_ZOOM_MAX,
+    ])
   })
 })
 

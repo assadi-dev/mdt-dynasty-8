@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { GtaMapView } from "../gta-map-view"
@@ -72,6 +72,18 @@ describe("GtaMapView", () => {
 
     rerender(<GtaMapView positions={[]} />)
     expect(markers(container)).toHaveLength(0)
+  })
+
+  test("au zoom 6, les tuiles du zoom 5 sont agrandies : aucune n'est demandée au-delà", async () => {
+    const { container } = render(
+      <GtaMapView positions={[]} viewport={{ center: [0, 0], zoom: 6 }} />
+    )
+
+    const tiles = () => [
+      ...container.querySelectorAll<HTMLImageElement>("img.leaflet-tile"),
+    ]
+    await waitFor(() => expect(tiles().length).toBeGreaterThan(0))
+    expect(tiles().every((tile) => tile.src.includes("/atlas/5/"))).toBe(true)
   })
 
   test("Roxwood est posée sur les tuiles, sans prendre les clics", () => {
