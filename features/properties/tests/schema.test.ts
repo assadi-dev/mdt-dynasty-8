@@ -557,8 +557,8 @@ describe("createPropertySchema", () => {
       ).toEqual(["Renseignez les deux coordonnées."])
     })
 
-    test("le zoom est un entier de 1 à 5", () => {
-      for (const zoom of [0, 6, 2.5]) {
+    test("le zoom est un entier de 1 à 6", () => {
+      for (const zoom of [0, 7, 2.5]) {
         expect(
           messagesAt(
             withFields({ mapView: { ...MAP_VIEW, zoom } }),
@@ -566,7 +566,7 @@ describe("createPropertySchema", () => {
           )
         ).toEqual(["Zoom invalide."])
       }
-      for (const zoom of [1, 5]) {
+      for (const zoom of [1, 6]) {
         expect(
           messagesAt(
             withFields({ mapView: { ...MAP_VIEW, zoom } }),

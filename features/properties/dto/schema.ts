@@ -34,9 +34,9 @@ export const PROPERTY_PRICE_MAX = 2_000_000_000
 export const PROPERTY_CHEST_CAPACITY_MAX = 1_000_000
 // Les coordonnées de jeu tiennent largement dans cette plage (la carte est bien plus petite).
 export const PROPERTY_COORDINATE_MAX = 10_000
-// Les zooms de la carte (tuiles atlas, zooms 1 à 5 : `GTA_MIN_ZOOM` / `GTA_MAX_ZOOM` de la carte).
+// Les zooms de la carte, de 1 à 6 (`GTA_MIN_ZOOM` / `GTA_MAX_ZOOM` de la carte).
 export const PROPERTY_MAP_ZOOM_MIN = 1
-export const PROPERTY_MAP_ZOOM_MAX = 5
+export const PROPERTY_MAP_ZOOM_MAX = 6
 // Le zoom de départ d'un repère seul (`GTA_POSITION_ZOOM` de la carte) : celui de `mapView` quand la
 // carte n'a rien renvoyé.
 export const PROPERTY_MAP_DEFAULT_ZOOM = 4
@@ -123,7 +123,7 @@ const zoomValue = z
 // Tout ce que dit la carte du bien, dans un seul objet (colonne `jsonb` `mapView`) :
 // - `x`, `y` : le repère du bien, en coordonnées du jeu ;
 // - `center` : le centre de la vue que l'agent a laissée à l'étape 2 (déplacée, zoomée), `[x, y]` ;
-// - `zoom` : son zoom (entier, de 1 à 5).
+// - `zoom` : son zoom (entier, de 1 à 6).
 // Le catalogue réaffiche la vue telle quelle. Les valeurs sont celles de la carte, sans arrondi.
 // `null` (hors de ce schéma) : un bien sans repère.
 export const PropertyMapViewSchema = z.object({

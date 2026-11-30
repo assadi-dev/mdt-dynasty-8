@@ -33,7 +33,7 @@ export const propertyCommercialMode = pgEnum("property_commercial_mode", [
 
 // Tout ce que dit la carte du bien, tel que la carte du front le renvoie, sans arrondi : `x`, `y` = le
 // repère du bien, `center` = le centre de la vue que le catalogue réaffiche (`[x, y]`), `zoom` = son
-// zoom (entier de 1 à 5). Coordonnées du jeu. Défini ici (et non importé de `features/`) : le schéma
+// zoom (entier de 1 à 6). Coordonnées du jeu. Défini ici (et non importé de `features/`) : le schéma
 // Zod de la feature `properties` le valide et doit rester compatible.
 export type PropertyMapViewJson = {
   x: number
