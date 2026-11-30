@@ -47,6 +47,8 @@ flou 6) ; fenêtre de **640 px** (styles de la modale des marges `o9VV7` : `$bo-
      dans le champ ; aide « Seuls les types que ce bien accepte sont proposés… ») · **Prix de base*** (« 60 $ » en 16/700, pastille
      « Loyer du bien », bouton « Modifier » au crayon ; repris du bien selon le type, modifiable pour un prix négocié) · **Statut*** et
      **N° de facture** (facultatif) côte à côte · **Nombre de clés*** (avec − / +) et **Numéro de la clé*** côte à côte.
+     — **ajouté le 30/11/2026 dans le code** : une carte « Prix total » (le montant seul, cadre or pâle du « Prix détaillé ») sous ces champs ; la frame
+     `bZR8z` est à redessiner
   3. **Récapitulatif** (`IJQ5o`) : « PARTIES ET TRANSACTION » en six cases (Client + téléphone, Bien + type, Vendeur « Vous », Clés +
      numéro, Statut, Facture ; **dans le code, quatre cases** : Vendeur et Statut retirés le 27/10/2026, et le téléphone du client et le type sous le bien aussi) ; « PRIX DÉTAILLÉ » dans un cadre or pâle : Prix du bien (« Loyer · Eli House » — **retiré dans le code le 27/10/2026**) · Marge (nom, « + 10 % »,
      montant en vert) · **Sous-total** (trait au-dessus) · une ligne par taxe cochée (« + 7 % du sous-total », montant en or) · **Total**
