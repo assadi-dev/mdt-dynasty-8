@@ -25,7 +25,9 @@ fait comme le bouton. La fenêtre se ferme à la réussite seulement ; un refus 
 2. **Transaction** — le **type** n'offre que ceux que le bien accepte (`offersCommercialMode` : un bien en « Location et vente » accepte les deux) et
    donne le prix de départ (`basePriceFor` : loyer ou prix de vente). Le **prix de base** s'affiche (« 60 $ », pastille « Loyer du bien »)
    avec « Modifier » pour un prix négocié (pastille « Prix négocié ») et « Reprendre le prix du bien ». Puis statut (cinq pastilles) et n° de facture
-   côte à côte, nombre de clés (− / +, de 1 à 99) et numéro de la clé.
+   côte à côte, nombre de clés (− / +, de 1 à 99) et numéro de la clé. En bas, une carte **« Prix total »**, au même cadre or pâle que le « Prix détaillé » (`TransactionTotalCard`,
+   demandée le 30/11/2026, absente de la maquette `bZR8z`) : le total seul, marge et taxes comprises, en 22/700 ; « — » tant qu'aucun type
+   n'est choisi. Elle suit la saisie ; le détail reste au récapitulatif.
 3. **Récapitulatif** — « Parties et transaction » en **quatre cases**, une valeur chacune (client, bien, clés et numéro, facture) et « Prix détaillé »
    (`TransactionPriceBreakdown`) : prix du bien, marge (montant en vert), sous-total, une ligne par taxe cochée (en or : « + 7 % du sous-total », ou « + 500 $ · montant fixe » pour une taxe fixe, dont le montant s'ajoute tel quel), total en 22/700. **La formule appliquée
    n'est pas écrite** (retirée à la demande du 27/10/2026 ; la maquette `IJQ5o` la montre en monospace sous le total). **Une ligne sans valeur ne s'affiche pas** : pas de ligne de marge à 0 %, et le sous-total n'apparaît que s'il y a une marge

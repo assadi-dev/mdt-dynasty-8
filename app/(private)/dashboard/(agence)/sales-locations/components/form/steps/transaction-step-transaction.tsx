@@ -14,6 +14,7 @@ import type { TransactionTypeChoice } from "../../../types/transaction"
 import { BasePriceField } from "../base-price-field"
 import { RichSelectField, type RichSelectOption } from "../rich-select-field"
 import { TransactionDetailsFields } from "../transaction-details-fields"
+import { TransactionTotalCard } from "../transaction-total-card"
 
 // Un type de transaction : son nom, puis les pastilles « Location » et « + 10 % » (le pourcentage dans la
 // couleur de son sens, avec son signe).
@@ -39,7 +40,8 @@ function toTypeOption(type: TransactionTypeChoice): RichSelectOption {
 }
 
 // Étape 2 — Transaction (maquette `bZR8z`) : le type (seuls ceux que le bien accepte), le prix de base, puis
-// le statut et le n° de facture côte à côte, le nombre de clés et le numéro de la clé côte à côte.
+// le statut et le n° de facture côte à côte, le nombre de clés et le numéro de la clé côte à côte, enfin le
+// prix total (ajouté à la maquette).
 export function TransactionStepTransaction({
   control,
   hasProperty,
@@ -47,6 +49,7 @@ export function TransactionStepTransaction({
   type,
   suggestedPrice,
   recordedPrice,
+  total,
   isEditingPrice,
   isTypesPending,
   isTypesError,
@@ -63,6 +66,8 @@ export function TransactionStepTransaction({
   suggestedPrice: number | null
   // Le prix de la transaction modifiée.
   recordedPrice?: number
+  // Le prix total (marge et taxes comprises) ; `null` tant qu'il n'y a pas de prix.
+  total: number | null
   isEditingPrice: boolean
   isTypesPending: boolean
   isTypesError: boolean
@@ -105,6 +110,8 @@ export function TransactionStepTransaction({
       />
 
       <TransactionDetailsFields control={control} />
+
+      <TransactionTotalCard total={total} />
     </div>
   )
 }

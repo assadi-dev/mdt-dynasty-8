@@ -680,6 +680,29 @@ describe("étape 2 — transaction", () => {
     expect(screen.getByText(T.basePrice.source.sale)).toBeInTheDocument()
   })
 
+  test("le prix total suit le type, les taxes et un prix négocié", async () => {
+    await openCreateModal()
+    await fillParties()
+    await pickTax(/Taxe de vente/)
+    next()
+    await screen.findByText(T.stepOf(2, 3, T.steps.transaction))
+    const total = screen.getByRole("status", { name: T.totalPrice })
+    expect(total).toHaveTextContent(TRANSACTION.noValue)
+
+    // 60 + 10 % = 66 $, puis + 7 % = 71 $.
+    await select(T.transactionType.label, /Location LS/)
+    await waitFor(() => expect(total).toHaveTextContent("71 $"))
+
+    fireEvent.click(screen.getByRole("button", { name: T.basePrice.edit }))
+    const price = await screen.findByRole("textbox", {
+      name: T.basePrice.inputLabel,
+    })
+    // 50 + 10 % = 55 $, puis + 7 % = 59 $.
+    fireEvent.change(price, { target: { value: "50" } })
+    fireEvent.blur(price)
+    await waitFor(() => expect(total).toHaveTextContent("59 $"))
+  })
+
   test("« Suivant » sans type ni numéro de clé reste sur l'étape", async () => {
     await openCreateModal()
     await fillParties()
