@@ -370,6 +370,20 @@ describe("étape 1 — client, bien et taxes", () => {
     )
   })
 
+  test("la liste des clients demande les derniers enregistrés d'abord", async () => {
+    await openCreateModal()
+
+    await waitFor(() =>
+      expect(fetchClients).toHaveBeenCalledWith(
+        expect.objectContaining({
+          orderBy: "createdAt",
+          orderDirection: "desc",
+        }),
+        expect.anything()
+      )
+    )
+  })
+
   test("une recherche part vers l'API pour les clients", async () => {
     await openCreateModal()
 

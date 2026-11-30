@@ -15,7 +15,7 @@ import type { TransactionClientChoice } from "../../types/transaction"
 import { RemoteComboboxField } from "./remote-combobox-field"
 
 // Les résultats d'une recherche : assez pour parcourir, sans charger l'annuaire (la frappe affine).
-const CLIENTS_PAGE_SIZE = 20
+const CLIENTS_PAGE_SIZE = 50
 const SEARCH_DELAY_MS = 300
 // Une seule référence tant que rien n'est chargé : une liste neuve à chaque rendu ferait croire à la liste
 // qu'elle change.
@@ -43,9 +43,10 @@ function ClientAvatar({
 }
 
 // « Client » (étape 1, maquette `DKaWZ`) : une liste avec recherche côté serveur (nom, prénom, téléphone), qui
-// ne propose que les clients vivants (`isDead: false`) : on ne conclut pas une vente avec un client décédé. Le
-// client choisi montre son avatar aux initiales dans le champ, et son téléphone dessous, en lecture seule : il
-// vient de la fiche client.
+// ne propose que les clients vivants (`isDead: false`) : on ne conclut pas une vente avec un client décédé. Les
+// derniers enregistrés viennent en premier : un client qu'on vient de créer est en tête de liste. Le client choisi
+// montre son avatar aux initiales dans le champ, et son téléphone dessous, en lecture seule : il vient de la
+// fiche client.
 export function ClientField({
   control,
   selected,
@@ -61,8 +62,8 @@ export function ClientField({
     search: useDebouncedValue(search, SEARCH_DELAY_MS),
     pageSize: CLIENTS_PAGE_SIZE,
     isDead: false,
-    orderBy: "lastName",
-    orderDirection: "asc",
+    orderBy: "createdAt",
+    orderDirection: "desc",
   })
 
   return (
