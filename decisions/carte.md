@@ -18,7 +18,7 @@ Localisation de la fiche du catalogue (`maquette/decisions/bo-ajouter-bien.md`).
   | Prop | Rôle |
   |---|---|
   | `positions` | les repères, chacun `[x, y]` **en coordonnées du jeu** ; vide → vue d'ensemble, un seul → centré dessus, plusieurs → cadrés ensemble ; la vue suit les changements |
-  | `zoom` | zoom sur un repère seul (défaut 4, de 1 à 5) |
+  | `zoom` | zoom sur un repère seul (défaut 4, de 1 à 6) |
   | `interactive` | `false` fige la carte (ni glisser ni zoomer) : un aperçu dans une page qui défile |
   | `className` | la taille (une hauteur est obligatoire : Leaflet remplit son conteneur) |
   | `onSelect` | un clic sur la carte renvoie `[x, y]` (non arrondi) ; l'appelant déplace le repère |
@@ -62,6 +62,13 @@ la carte vont jusqu'à x −6600 et y 10000 ; les tuiles ne sont plus demandées
   ne se remplit pas et la fiche n'a pas de légende ; les noms de rues visibles sont dessinés dans l'image.
 - **Atlas seulement** : un choix Atlas / Satellite a été essayé le 30/11/2026 puis retiré, faute de vue satellite de
   Roxwood.
+
+## Zoom 6 (30/11/2026)
+
+La carte va jusqu'au **zoom 6** (`GTA_MAX_ZOOM`), un cran de plus pour placer un repère avec précision. Les sources
+s'arrêtent au 5 : les tuiles y sont agrandies (`maxNativeZoom`, `GTA_TILE_MAX_ZOOM`) et l'image de Roxwood aussi,
+donc **un peu floues**. La limite du zoom enregistré avec un bien suit (`PROPERTY_MAP_ZOOM_MAX = 6`, sans migration :
+`mapView` est un `jsonb`) ; un test garde les deux égales.
 
 ## Repris du POC / laissé de côté
 

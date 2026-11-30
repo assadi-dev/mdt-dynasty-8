@@ -128,7 +128,7 @@ Page « Biens » (un lien) en place ; éditeur : **socle des étapes, étapes 1 
   du bien, le centre et le zoom de l'aperçu, **dans un seul objet** `{ x, y, center: [x, y], zoom }`, pour
   que **le catalogue affiche la carte telle que l'agent l'a réglée**. `x`, `y` = le repère ; `center` = le
   centre de la vue (le tuple que renvoie `onViewChange`, qui peut être loin du repère : on peut cadrer une
-  rue entière autour d'un bien) ; `zoom` = entier de 1 à 5 (`PROPERTY_MAP_ZOOM_MIN` / `MAX`).
+  rue entière autour d'un bien) ; `zoom` = entier de 1 à 6 (`PROPERTY_MAP_ZOOM_MIN` / `MAX` ; 5 jusqu'au 30/11/2026).
   **Plus de champs `x` ni `y` à part** dans le schéma, le formulaire et le mock : les champs
   « Coordonnée X / Y » se lient à `mapView.x` et `mapView.y`, et chaque valeur s'écrit sur son propre
   chemin (`mapView.x`, `.y`, `.center`, `.zoom`) pour qu'un clic qui pose le repère et la carte qui se

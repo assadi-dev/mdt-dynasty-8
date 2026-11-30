@@ -17,7 +17,7 @@ Table, migrations, features et routes API en place ; le formulaire reste sur le 
 | `chestType` | enum `none \| onRequest \| chest`, `none` par défaut | « Pas de coffre », « Sur demande », « Avec coffre » |
 | `chestCapacity` | `integer`, `0` par défaut | en kg ; 0 sans coffre ou « sur demande » |
 | `address` | `text` non nul | |
-| `mapView` | `jsonb` nullable | **tout ce que dit la carte, sans arrondi** : `{ "x": -1265.42, "y": -812.77, "center": [-1266.28861003861, -811.585365853658], "zoom": 5 }`. `x`, `y` = le **repère** du bien ; `center` = le **centre de la vue** que le catalogue réaffiche ; `zoom` = entier de 1 à 5. `null` = bien sans repère. Pas de colonnes `x` / `y` à part |
+| `mapView` | `jsonb` nullable | **tout ce que dit la carte, sans arrondi** : `{ "x": -1265.42, "y": -812.77, "center": [-1266.28861003861, -811.585365853658], "zoom": 5 }`. `x`, `y` = le **repère** du bien ; `center` = le **centre de la vue** que le catalogue réaffiche ; `zoom` = entier de 1 à 6. `null` = bien sans repère. Pas de colonnes `x` / `y` à part |
 | `commercialMode` | enum `rental \| sale \| both`, `both` par défaut | |
 | `rentalPrice`, `salePrice` | `integer`, `0` par défaut | 0 = « non concerné » (le mode ne comprend pas ce prix). Pas de `factoryPrice` |
 | `isOnline` | `boolean`, `true` par défaut | visible dans le catalogue |
