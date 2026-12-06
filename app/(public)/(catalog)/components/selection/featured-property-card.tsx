@@ -1,9 +1,11 @@
 import { cn } from "cn"
 import { Sofa, Vault } from "lucide-react"
+import Link from "next/link"
 
 import { AttributePill } from "@/app/(public)/catalog/components/attribute-pill"
 import { ParallaxPhoto } from "@/app/(public)/catalog/components/parallax-photo"
 import { CATALOG } from "@/constants/catalog"
+import { APP_PAGES } from "@/core/page-and-routes"
 import type { FeaturedProperty } from "@/features/featured-properties/dto/schema"
 import { toSector } from "@/lib/property-format"
 
@@ -23,8 +25,9 @@ function ChestPill({ property }: { property: FeaturedProperty }) {
 }
 
 // La grande carte de la mosaïque (656 × 620, rayon 8) : photo plein cadre sous le voile du Hero, étiquette
-// d'exclusivité en haut à gauche, puis secteur, nom, pastilles et accroche en bas. Pas encore de lien : la fiche
-// publique d'un bien (`/properties/[id]`) n'existe pas (cf. maquette/decisions/fiche-bien-catalogue.md).
+// d'exclusivité en haut à gauche, puis secteur, nom, pastilles et accroche en bas. **La carte entière est un lien vers la
+// fiche du bien**, étiré comme celui de `PropertyGalleryCard` (le nom reste un titre à part). Son halo de focus est posé
+// par la mosaïque : sur cette carte, îlot `dark`, il prendrait l'or à 16 % du sombre, invisible sur l'ivoire.
 export function FeaturedPropertyCard({
   property,
   className,
@@ -39,6 +42,11 @@ export function FeaturedPropertyCard({
         className
       )}
     >
+      <Link
+        href={APP_PAGES.catalogProperty(property.id).path}
+        aria-label={CATALOG.property.open(property.name)}
+        className="absolute inset-0 z-10 rounded-lg outline-none"
+      />
       <ParallaxPhoto
         src={property.coverUrl}
         sizes="(min-width: 1440px) 656px, 50vw"

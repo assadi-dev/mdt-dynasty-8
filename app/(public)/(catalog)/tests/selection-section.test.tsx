@@ -69,6 +69,21 @@ function mockCollections(properties: FeaturedProperties) {
   vi.spyOn(FeaturedPropertiesMock, "collections").mockResolvedValue(properties)
 }
 
+test("la grande carte comme les vignettes mènent à la fiche de leur bien", async () => {
+  mockCollections([
+    property({ id: "grande", name: "Villa Aurore" }),
+    property({ id: "vignette", name: "Loft Pillbox" }),
+  ])
+  renderSection()
+
+  expect(
+    await screen.findByRole("link", { name: "Voir la fiche de Villa Aurore" })
+  ).toHaveAttribute("href", "/properties/grande")
+  expect(
+    screen.getByRole("link", { name: "Voir la fiche de Loft Pillbox" })
+  ).toHaveAttribute("href", "/properties/vignette")
+})
+
 test("le mock respecte le contrat de la route : au plus cinq biens, la forme du schéma", async () => {
   const properties = FeaturedPropertiesSchema.parse(
     await fetchFeaturedPropertiesApi()

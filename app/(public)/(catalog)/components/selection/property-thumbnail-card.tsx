@@ -1,12 +1,15 @@
 import { cn } from "cn"
+import Link from "next/link"
 
 import { ParallaxPhoto } from "@/app/(public)/catalog/components/parallax-photo"
+import { CATALOG } from "@/constants/catalog"
+import { APP_PAGES } from "@/core/page-and-routes"
 import type { FeaturedProperty } from "@/features/featured-properties/dto/schema"
 
 // Une vignette de la mosaïque : la photo qui remplit la carte, puis un pied avec le nom seul (Cormorant 21 dès `lg`, 18
 // et moins de marge dessous : la vignette n'y fait que 124 à 212 px de large, le nom trop long est tronqué).
 // Une colonne a une vignette de 330 et une de 266 de haut : la hauteur vient du parent (`className`), la photo
-// prend ce qu'il reste au-dessus du pied. Pas encore de lien vers la fiche, comme `FeaturedPropertyCard`.
+// prend ce qu'il reste au-dessus du pied. La carte entière mène à la fiche, comme `FeaturedPropertyCard`.
 export function PropertyThumbnailCard({
   property,
   className,
@@ -17,10 +20,15 @@ export function PropertyThumbnailCard({
   return (
     <article
       className={cn(
-        "flex flex-col overflow-hidden rounded-lg border border-tint/20 bg-secondary",
+        "relative flex flex-col overflow-hidden rounded-lg border border-tint/20 bg-secondary has-focus-visible:shadow-lux-focus",
         className
       )}
     >
+      <Link
+        href={APP_PAGES.catalogProperty(property.id).path}
+        aria-label={CATALOG.property.open(property.name)}
+        className="absolute inset-0 z-10 rounded-lg outline-none"
+      />
       <div className="relative min-h-0 flex-1">
         <ParallaxPhoto
           src={property.coverUrl}

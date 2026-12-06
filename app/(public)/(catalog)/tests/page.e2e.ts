@@ -322,7 +322,9 @@ test("« Tout voir » mène au catalogue des biens", async ({ page }) => {
 // Les biens de la Galerie mockée ont des ids fictifs : leur fiche est la page « introuvable » (cf. decisions/fiche-du-bien.md).
 test("le bouton d'une carte mène à la fiche du bien", async ({ page }) => {
   await page.goto("/")
+  // Limité à la Galerie : la Sélection a elle aussi une « Villa Aurore » liée à sa fiche.
   await page
+    .locator("#galerie")
     .getByRole("link", { name: "Voir la fiche de Villa Aurore" })
     .click()
   await expect(page).toHaveURL(/\/properties\/gallery-villa-aurore$/)
