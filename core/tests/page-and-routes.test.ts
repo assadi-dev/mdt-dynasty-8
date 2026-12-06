@@ -3,7 +3,12 @@ import { describe, expect, test } from "vitest"
 
 import { pageUrls } from "../../tests/helpers/page-urls"
 import type { AppPageRoute } from "../interfaces/routes-path"
-import { APP_PAGES, PAGE_DESCRIPTION_MAX_LENGTH } from "../page-and-routes"
+import {
+  APP_PAGES,
+  PAGE_DESCRIPTION_MAX_LENGTH,
+  SEO_DESCRIPTION_MAX_LENGTH,
+  SEO_DESCRIPTION_MIN_LENGTH,
+} from "../page-and-routes"
 
 // `/clients/[id]` : tous les segments dynamiques se comparent sans leur nom.
 const normalize = (path: string) => path.replace(/\[[^\]]+\]/g, "[]")
@@ -33,6 +38,23 @@ describe("APP_PAGES : chaque page est complète", () => {
   test("deux pages n'ont pas la même route", () => {
     const paths = pages.map(({ page }) => normalize(page.path))
     expect(new Set(paths).size).toBe(paths.length)
+  })
+})
+
+describe("APP_PAGES : le référencement des pages publiques", () => {
+  test.each([
+    ["catalog", APP_PAGES.catalog],
+    ["catalogProperties", APP_PAGES.catalogProperties],
+    ["catalogDecorators", APP_PAGES.catalogDecorators],
+  ])("%s dit qu'il s'agit d'un serveur GTA RP", (_key, { seo }) => {
+    expect(seo.title).toContain("GTA RP Flashback WL")
+    expect(seo.description).toContain("GTA RP Flashback WL")
+    expect(seo.description.length).toBeGreaterThanOrEqual(
+      SEO_DESCRIPTION_MIN_LENGTH
+    )
+    expect(seo.description.length).toBeLessThanOrEqual(
+      SEO_DESCRIPTION_MAX_LENGTH
+    )
   })
 })
 

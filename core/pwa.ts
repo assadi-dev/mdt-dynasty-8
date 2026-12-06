@@ -1,7 +1,8 @@
 // Identité de l'application installée (PWA) : lue par `app/manifest.ts` et par le `viewport`
 // de `app/layout.tsx`, pour que la barre du navigateur, l'écran de lancement et l'icône
 // (le logo de `public/logo.png` sans son texte, sur fond `lux-ink`) aient la même couleur.
-export const APP_DESCRIPTION = "Agence immobilière Dynasty 8"
+export const APP_DESCRIPTION =
+  "Agence immobilière Dynasty 8, serveur GTA RP Flashback WL"
 
 // Accroche de la carte de partage (`lib/open-graph-image.tsx`), sous le logo qui porte déjà
 // le nom : elle ne le répète pas.
