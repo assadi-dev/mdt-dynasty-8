@@ -100,7 +100,6 @@ export const LINK = {
     back: "Précédent",
     forward: "Suivant",
     reload: "Recharger",
-    address: "Adresse du lien",
     newTab: "Nouvel onglet",
     newTabTip: "S'ouvre dans un nouvel onglet de votre navigateur",
     frameTitle: "Page du lien",
