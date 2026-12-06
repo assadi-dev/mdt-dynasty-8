@@ -2,6 +2,7 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 
+import { CATALOG } from "@/constants/catalog"
 import { APP_PAGES } from "@/core/page-and-routes"
 import { getQueryClient } from "@/lib/query-client"
 import { generateTitleMetadata, type PageProps } from "@/lib/page-metadata"
@@ -9,10 +10,12 @@ import { generateTitleMetadata, type PageProps } from "@/lib/page-metadata"
 import { PropertyPageClient } from "./components/property-page-client"
 import { CATALOG_PROPERTY } from "./services/catalog-property.queries"
 import { loadCatalogProperty } from "./services/catalog-property.server"
+import { toPropertySeoDescription } from "./services/catalog-property.utils"
 import { SIMILAR_PROPERTIES } from "./services/similar-properties.queries"
 import { loadSimilarProperties } from "./services/similar-properties.server"
 
-// Le titre de l'onglet : le nom du bien, sa description : son accroche (50 caractères au plus). Pour un bien introuvable,
+// Le titre de l'onglet : le nom du bien ; sa description : l'accroche et le début du texte ; sa carte de partage : la
+// photo de couverture (cf. decisions/referencement.md). Pour un bien introuvable,
 // le titre générique du registre (`APP_PAGES.catalogProperty(id)`) : rien ne dit si le bien existe hors du catalogue, et
 // la page appelle `notFound()`. La lecture est partagée avec la page (`cache`) : une seule par requête.
 export async function generateMetadata({
@@ -27,9 +30,12 @@ export async function generateMetadata({
       description: page.description,
     })
   }
+  const cover = property.photos[0]
   return generateTitleMetadata({
-    title: property.name,
-    description: property.tagline,
+    title: CATALOG.property.seo.title(property.name),
+    description: toPropertySeoDescription(property),
+    canonical: APP_PAGES.catalogProperty(property.id).path,
+    shareImage: cover && { url: cover.url, alt: property.name },
   })
 }
 

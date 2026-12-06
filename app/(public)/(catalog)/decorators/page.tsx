@@ -15,8 +15,9 @@ import {
 
 export function generateMetadata(): Metadata {
   return generateTitleMetadata({
-    title: APP_PAGES.catalogDecorators.label,
-    description: APP_PAGES.catalogDecorators.description,
+    title: APP_PAGES.catalogDecorators.seo.title,
+    description: APP_PAGES.catalogDecorators.seo.description,
+    canonical: APP_PAGES.catalogDecorators.path,
   })
 }
 

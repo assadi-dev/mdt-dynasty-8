@@ -83,7 +83,9 @@ test("la page des décorateurs se charge sans compte, avec la navbar, ses cartes
   const response = await page.goto("/decorators")
   expect(response?.status()).toBe(200)
   expect(new URL(page.url()).pathname).toBe("/decorators")
-  await expect(page).toHaveTitle("Dynasty 8 - Nos décorateurs")
+  await expect(page).toHaveTitle(
+    "Dynasty 8 - Décorateurs d'intérieur · GTA RP Flashback WL"
+  )
   await expect(
     page.getByRole("heading", { level: 1, name: "Nos Décorateurs" })
   ).toBeVisible()

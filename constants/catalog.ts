@@ -213,6 +213,35 @@ export const CATALOG = {
   // **Libellés non relus sur la maquette** (MCP pencil déconnecté) : tous à vérifier nœud par nœud, ils sont ici pour être
   // corrigés en un seul endroit. Pas de section « Caractéristiques » (exclue de la fiche).
   property: {
+    // Ce que lisent les moteurs de recherche : le titre de la fiche, et la fin de sa description (le début est propre au
+    // bien, cf. `properties/[id]/services/catalog-property.utils.ts`).
+    seo: {
+      title: (name: string) => `${name} · GTA RP Flashback WL`,
+      suffix: " · Dynasty 8, serveur GTA RP Flashback WL.",
+      // « Bien meublé à louer ou à vendre, coffre de 1 500 kg » : ce qui complète un texte court ou absent.
+      facts: ({
+        isFurnished,
+        rental,
+        sale,
+        chestCapacity,
+      }: {
+        isFurnished: boolean
+        rental: boolean
+        sale: boolean
+        chestCapacity: string | null
+      }) => {
+        const offer =
+          rental && sale
+            ? " à louer ou à vendre"
+            : rental
+              ? " à louer"
+              : sale
+                ? " à vendre"
+                : ""
+        const chest = chestCapacity ? `, coffre de ${chestCapacity} kg` : ""
+        return `Bien ${isFurnished ? "meublé" : "non meublé"}${offer}${chest}`
+      },
+    },
     // Le nom accessible du bouton d'une carte de la Galerie : « Voir la fiche de Villa Aurore ».
     open: (name: string) => `Voir la fiche de ${name}`,
     // Le lien au-dessus de l'en-tête.

@@ -16,7 +16,9 @@ test("l'accueil du catalogue se charge sans redirection", async ({ page }) => {
   const response = await page.goto("/")
   expect(response?.status()).toBe(200)
   expect(new URL(page.url()).pathname).toBe("/")
-  await expect(page).toHaveTitle("Dynasty 8 - Catalogue")
+  await expect(page).toHaveTitle(
+    "Dynasty 8 - Agence immobilière GTA RP Flashback WL"
+  )
 })
 
 // Le titre est découpé par mot pour son animation d'entrée (cf.
@@ -309,14 +311,18 @@ test("« Valider » sans filtre mène à /properties sans paramètre", async ({
   await form.getByRole("button", { name: "Valider" }).click()
 
   await expect(page).toHaveURL(/\/properties$/)
-  await expect(page).toHaveTitle("Dynasty 8 - Catalogue des biens")
+  await expect(page).toHaveTitle(
+    "Dynasty 8 - Biens à louer et à vendre · GTA RP Flashback WL"
+  )
 })
 
 test("« Tout voir » mène au catalogue des biens", async ({ page }) => {
   await page.goto("/")
   await page.getByRole("link", { name: "Tout voir : Maisons de ville" }).click()
   await expect(page).toHaveURL(/\/properties$/)
-  await expect(page).toHaveTitle("Dynasty 8 - Catalogue des biens")
+  await expect(page).toHaveTitle(
+    "Dynasty 8 - Biens à louer et à vendre · GTA RP Flashback WL"
+  )
 })
 
 // Les biens de la Galerie mockée ont des ids fictifs : leur fiche est la page « introuvable » (cf. decisions/fiche-du-bien.md).
@@ -453,5 +459,7 @@ test("« Voir les décorateurs » mène à la page des décorateurs", async ({
     .getByRole("link", { name: "Voir les décorateurs" })
     .click()
   await expect(page).toHaveURL(/\/decorators$/)
-  await expect(page).toHaveTitle("Dynasty 8 - Nos décorateurs")
+  await expect(page).toHaveTitle(
+    "Dynasty 8 - Décorateurs d'intérieur · GTA RP Flashback WL"
+  )
 })

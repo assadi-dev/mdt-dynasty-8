@@ -18,7 +18,9 @@ test("la page du catalogue des biens se charge sans compte, avec la navbar, le p
   const response = await page.goto("/properties")
   expect(response?.status()).toBe(200)
   expect(new URL(page.url()).pathname).toBe("/properties")
-  await expect(page).toHaveTitle("Dynasty 8 - Catalogue des biens")
+  await expect(page).toHaveTitle(
+    "Dynasty 8 - Biens à louer et à vendre · GTA RP Flashback WL"
+  )
   await expect(
     page.getByRole("heading", { level: 1, name: "Tous nos Biens" })
   ).toBeVisible()
