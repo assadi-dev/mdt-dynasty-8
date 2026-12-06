@@ -19,8 +19,6 @@ export function LinkBrowserSkeleton() {
         <Skeleton className="size-8 rounded-lg bg-foreground/8" />
         <Skeleton className="size-8 rounded-lg bg-foreground/8" />
         <Skeleton className="size-8 rounded-lg bg-foreground/8" />
-        <Skeleton className="h-[34px] flex-1 rounded-[9px] bg-foreground/8" />
-        <Skeleton className="h-8 w-28 rounded-lg bg-foreground/8" />
       </div>
       <Skeleton className="flex-1 rounded-none bg-foreground/4" />
     </div>

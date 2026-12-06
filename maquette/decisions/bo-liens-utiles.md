@@ -75,6 +75,10 @@ Dessinée le 23/10/2026 dans `maquette/pencil-new.pen`, sous les frames Employé
 
 ## Navigateur intégré (`s13Zrq`, `b9TDQr`)
 
+**Écart du 07/12/2026** (demande de l'utilisateur, trames non redessinées) : l'app n'a **plus de barre
+d'adresse** (ni cadenas rouge pour `http://`), et « Nouvel onglet » est **caché**. La barre ne montre que
+Précédent, Suivant et Recharger.
+
 - Une page de l'app, dans le shell du back-office. Fil d'Ariane « Tableau de bord › Liens utiles › <titre du
   lien> », titre = titre du lien, sous-titre = sa description. Pas de pied de page « © 2026 » : le navigateur
   occupe toute la hauteur restante (`Main` gap 16, padding bas 28).

@@ -50,9 +50,11 @@ trame : `maquette/decisions/bo-liens-utiles.md`
   cette page : le lien n'en donne aucun.
 - **« Ouvrir » mène au navigateur intégré** (`/liens-utiles/[id]`, pour une adresse web ; une page de
   l'application s'ouvre directement, cf. « Adresses ») : la page du lien dans une `iframe` qui
-  occupe toute la place disponible, avec Précédent, Suivant, Recharger, l'adresse **en lecture seule**
-  (décidé le 23/10/2026, d'abord prévue modifiable) et « Nouvel onglet », dont l'infobulle dit « S'ouvre
-  dans un nouvel onglet de votre navigateur ».
+  occupe toute la place disponible, avec Précédent, Suivant et Recharger.
+- **Ni barre d'adresse ni « Nouvel onglet »** (demande du 07/12/2026) : l'adresse en lecture seule est
+  retirée ; le bouton « Nouvel onglet » est **caché** (attribut `hidden` dans `browser-bar.tsx`), son code
+  reste pour le réafficher. « Ouvrir dans un nouvel onglet » reste sur une page que le navigateur intégré
+  ne peut pas afficher : c'est le seul moyen de l'ouvrir.
 - **Précédent / Suivant suivent l'historique du site affiché** (les clics faits dans la page), pas une
   liste tenue par l'app. Précédent n'est actif que **quand le site a ajouté une page à l'historique** (à sa première page,
   il revient alors à la liste, comme dans un navigateur) ; Suivant ne l'est qu'après un Précédent (cf.
@@ -87,7 +89,6 @@ proxy :
   Discord, Google…). L'`iframe` ne le dit pas de façon fiable : `GET /api/v1/link/[id]/frame` lit ces
   en-têtes côté serveur et rend `embeddable`, `refused`, `insecure` (`http://`) ou `unreachable` (le serveur
   ne joint pas la page ; le navigateur essaie quand même).
-- **L'adresse affichée reste celle du lien** : une page d'un autre domaine ne laisse pas lire la sienne.
 - **Précédent / Suivant** : l'app ne sait pas lire l'historique d'une page d'un autre domaine ; elle compte
   les chargements de l'`iframe` pour griser les boutons, ce qui ne voit pas les navigations internes d'une
   application monopage.

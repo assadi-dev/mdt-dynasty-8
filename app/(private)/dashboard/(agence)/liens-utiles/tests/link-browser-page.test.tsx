@@ -89,38 +89,22 @@ describe("la page s'affiche", () => {
     expect(sandbox).not.toContain("allow-top-navigation-by-user-activation")
   })
 
-  test("l'adresse est affichée en lecture seule", async () => {
+  test("pas de barre d'adresse", async () => {
     renderPage()
 
-    const address = await screen.findByRole("textbox", {
-      name: "Adresse du lien",
-    })
-    expect(address).toHaveValue(link.url)
-    expect(address).toHaveAttribute("readonly")
+    await waitFor(() => expect(iframe()).not.toBeNull())
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
   })
 
-  test("« Nouvel onglet » ouvre le lien dans un onglet du navigateur, sans lien vers l'app", async () => {
+  test("« Nouvel onglet » est caché", async () => {
     renderPage()
 
-    const newTab = await screen.findByRole("link", { name: "Nouvel onglet" })
-    expect(newTab).toHaveAttribute("href", link.url)
-    expect(newTab).toHaveAttribute("target", "_blank")
-    expect(newTab).toHaveAttribute("rel", "noopener noreferrer")
-  })
-
-  test("l'infobulle de « Nouvel onglet » dit où le lien s'ouvre", async () => {
-    renderPage()
-
-    const newTab = await screen.findByRole("link", { name: "Nouvel onglet" })
-    fireEvent.pointerEnter(newTab)
-    fireEvent.mouseEnter(newTab)
-    fireEvent.focus(newTab)
-
-    expect(
-      await screen.findByText(
-        "S'ouvre dans un nouvel onglet de votre navigateur"
-      )
-    ).toBeInTheDocument()
+    await waitFor(() => expect(iframe()).not.toBeNull())
+    expect(screen.queryByRole("link")).not.toBeInTheDocument()
+    // Caché, il n'a plus de nom accessible : on le retrouve par son rôle, le seul lien de la page.
+    const newTab = screen.getByRole("link", { hidden: true })
+    expect(newTab).toHaveAttribute("aria-label", "Nouvel onglet")
+    expect(newTab).not.toBeVisible()
   })
 
   test("la vérification se fait une fois, par lien", async () => {
@@ -292,10 +276,6 @@ describe("la page ne s'affiche pas", () => {
     expect(
       screen.getByRole("link", { name: "Ouvrir dans un nouvel onglet" })
     ).toHaveAttribute("href", "http://calc.lsbank.us")
-    // L'adresse reste lisible, et se montre en rouge avec un cadenas ouvert.
-    expect(
-      screen.getByRole("textbox", { name: "Adresse du lien" })
-    ).toHaveValue("http://calc.lsbank.us")
   })
 
   test("un site que le serveur n'a pas pu joindre s'essaie quand même", async () => {
