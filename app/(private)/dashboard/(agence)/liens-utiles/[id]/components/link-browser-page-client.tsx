@@ -22,8 +22,8 @@ import {
 import { LinkBrowserSkeleton, LinkNotFound } from "./link-browser-states"
 
 // Le navigateur intégré (maquette « Navigateur intégré ») : la page du lien dans une `iframe` qui
-// occupe toute la place restante, sous une barre (Précédent, Suivant, Recharger, adresse en lecture
-// seule, « Nouvel onglet »). Le titre du lien devient celui de la topbar (`usePageHeader`).
+// occupe toute la place restante, sous une barre (Précédent, Suivant, Recharger). Le titre du lien
+// devient celui de la topbar (`usePageHeader`).
 //
 // Quatre cas, dans l'ordre :
 //  - l'adresse commence par `http://` : refusée sans rien demander au serveur (`insecure`) ;
@@ -81,7 +81,6 @@ export function LinkBrowserPageClient({ id }: { id: string }) {
     <div className="flex min-h-[480px] flex-1 flex-col overflow-hidden rounded-xl border border-foreground/12 bg-card">
       <BrowserBar
         url={link.url}
-        isInsecure={isInsecure}
         isPageShown={isPageShown}
         canGoBack={browser.canGoBack}
         canGoForward={browser.canGoForward}
