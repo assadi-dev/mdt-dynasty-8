@@ -28,9 +28,21 @@ Mis en place le 07/12/2026, sur la branche `feat/referencement`.
   garde le seul défilement infini (conforme à la maquette). Les moteurs trouvent les fiches par `/sitemap.xml` ; la page
   `/properties` n'en lie elle-même que les 12 premières.
 
+## Vitesse et détails (07/12/2026, après un passage du plugin `claude-seo`)
+
+- **Premières photos des grilles** (`/properties`, `/decorators`) : les quatre premières ne sont plus différées, la première
+  est prioritaire (`app/(public)/catalog/lib/photo-loading.ts`).
+- **Entrée du Hero en CSS** (`hero-entrance.module.css`) : même enchaînement, mais le texte n'attend plus le JavaScript.
+- **Photos de la fiche décrites** : « Nom du bien, photo 2 sur 7 ». Les cartes gardent un texte vide, le nom est à côté.
+- **`robots.txt`** : plus de `Allow: /`, qui annulait les interdictions chez un robot arrêté à la première règle.
+
+Mesure du temps avant l'élément principal, mobile simulé (1,6 Mbit/s, processeur 4 fois plus lent), serveur local, médiane
+de trois passages : accueil 5,4 → 3,0 s, `/properties` 4,3 → 3,0 s, `/decorators` 3,7 → 2,5 s, fiche 5,5 s (inchangée : c'est
+le poids de la photo).
+
 ## Pas fait
 
-- Photos : texte alternatif vide et aucun redimensionnement (`next/image` ne passe pas par la route des médias).
+- Photos : aucun redimensionnement (`next/image` ne passe pas par la route des médias).
 - Données structurées. Si on en ajoute : `WebSite` et fil d'Ariane seulement, jamais `RealEstateAgent` ni une offre, qui
   déclareraient une vraie entreprise.
 - Hors du code : Google Search Console et Bing Webmaster Tools (valider le domaine, envoyer le sitemap), liens depuis des
