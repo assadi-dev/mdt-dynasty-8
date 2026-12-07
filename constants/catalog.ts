@@ -52,6 +52,17 @@ export const CATALOG = {
     unavailable: "Indisponible",
     submit: "Valider",
   },
+  // La page d'une adresse qui n'existe pas (`app/not-found.tsx`).
+  notFound: {
+    pageTitle: "Page introuvable",
+    eyebrow: "Erreur 404",
+    title: "Page",
+    accent: "introuvable",
+    description:
+      "Cette adresse ne mène à aucune page. Le lien est peut-être ancien ou incomplet.",
+    home: "Retour à l'accueil",
+    properties: "Voir les biens",
+  },
   // La page `/properties`, le catalogue complet (maquette `cD4Ck`, cf. maquette/decisions/catalogue-biens.md).
   // **Libellés non relus sur la maquette** (MCP pencil déconnecté, §9 du plan) : l'en-tête, le tri et le compteur
   // viennent de la note de spec `lRjmI`, à vérifier nœud par nœud.
