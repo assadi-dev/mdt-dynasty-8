@@ -2,6 +2,8 @@
 // liste (`useQueryStates`). L'entrée `nuqs` porte `"use client"` ; celle-ci, les mêmes parseurs sans cette directive.
 import {
   createLoader,
+  createSerializer,
+  parseAsInteger,
   parseAsString,
   parseAsStringLiteral,
   type inferParserType,
@@ -11,6 +13,7 @@ import {
   EMPTY_PROPERTY_FILTERS,
   type PropertyFiltersDraft,
 } from "@/app/(public)/catalog/lib/property-filters"
+import { APP_PAGES } from "@/core/page-and-routes"
 import { ORDER_DIRECTIONS } from "@/core/params"
 import {
   CATALOG_PROPERTY_SORT_FIELDS,
@@ -25,7 +28,8 @@ const AVAILABILITY_PARAMS = ["true", "false"] as const
 export const CATALOG_PAGE_SIZE = 12
 
 // L'état d'URL du catalogue, **sous les noms du DTO de liste** (`listCatalogPropertiesSchema`) : ceux que la Galerie de
-// l'accueil y pose déjà (`toPropertiesUrl` : `search`, `typeId`, `categoryId`, `isAvailable`), plus le tri. Mêmes
+// l'accueil y pose déjà (`toPropertiesUrl` : `search`, `typeId`, `categoryId`, `isAvailable`), plus le tri et `page`, la
+// page d'où part la liste. Mêmes
 // parseurs côté serveur (`loadCatalogSearchParams`, le préchargement de `page.tsx`) et côté navigateur
 // (`useCatalogPropertiesList`) : les deux calculent la même requête, donc la même clé de cache. Les valeurs par défaut
 // ne s'écrivent pas dans l'URL ; une valeur illisible (`orderBy=salePrice`, `isAvailable=peut-etre`) est ignorée.
@@ -38,11 +42,29 @@ export const CATALOG_SEARCH_PARAMS = {
   isAvailable: parseAsStringLiteral(AVAILABILITY_PARAMS),
   orderBy: parseAsStringLiteral(CATALOG_PROPERTY_SORT_FIELDS),
   orderDirection: parseAsStringLiteral(ORDER_DIRECTIONS),
+  page: parseAsInteger.withDefault(1),
 }
 
 export type CatalogSearchParams = inferParserType<typeof CATALOG_SEARCH_PARAMS>
 
 export const loadCatalogSearchParams = createLoader(CATALOG_SEARCH_PARAMS)
+
+const serializeCatalogSearchParams = createSerializer(CATALOG_SEARCH_PARAMS)
+
+// La page d'où part la liste : la première, sauf lien vers une autre (`?page=3`). Le défilement continue ensuite.
+export const toCatalogStartPage = ({
+  page,
+}: Pick<CatalogSearchParams, "page">) => Math.max(1, page)
+
+// L'adresse d'une page du catalogue ; `params` garde des filtres. La page 1 ne s'écrit pas.
+export const toCatalogPagePath = (
+  page: number,
+  params: Partial<CatalogSearchParams> = {}
+) =>
+  serializeCatalogSearchParams(APP_PAGES.catalogProperties.path, {
+    ...params,
+    page,
+  })
 
 // La requête du catalogue (sans `page` : c'est le paramètre de page de la requête infinie) tirée de l'état d'URL. Un
 // filtre vide est omis : l'API applique son défaut. La recherche est coupée à sa longueur maximale plutôt que refusée :
@@ -140,6 +162,8 @@ export function toCatalogSearchParams(
     isAvailable: draft.isAvailable || null,
     orderBy: isDefaultSort ? null : sort.orderBy,
     orderDirection: isDefaultSort ? null : sort.orderDirection,
+    // D'autres filtres : une autre liste, depuis son début.
+    page: 1,
   }
 }
 
@@ -155,3 +179,8 @@ export const hasCatalogFilters = (params: CatalogSearchParams) =>
   Boolean(params.typeId) ||
   Boolean(params.categoryId) ||
   params.isAvailable !== null
+
+// Le catalogue entier dans son ordre habituel : le seul dont les pages ont chacune leur adresse pour un moteur de
+// recherche (les vues filtrées ou triées renvoient au catalogue).
+export const isDefaultCatalogView = (params: CatalogSearchParams) =>
+  !hasCatalogFilters(params) && toCatalogSort(params) === DEFAULT_CATALOG_SORT

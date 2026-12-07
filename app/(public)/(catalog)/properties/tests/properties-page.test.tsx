@@ -21,10 +21,11 @@ import type {
 import { PropertiesServicesImpl } from "@/features/properties/services"
 import { PropertyCategoriesServicesImpl } from "@/features/property-categories/services"
 import { PropertyTypesServicesImpl } from "@/features/property-types/services"
+import { generateTitleMetadata } from "@/lib/page-metadata"
 import { getQueryClient } from "@/lib/query-client"
 
 import { PropertiesPageClient } from "../components/properties-page-client"
-import Page from "../page"
+import Page, { generateMetadata } from "../page"
 
 // Les services tirent l'accès à la base : seul le préchargement de `page.tsx` les appelle, on les remplace. Le navigateur,
 // lui, passe par les routes (`fetch`, remplacé par `stubRoutes`) : la voie réseau et la validation de la réponse sont
@@ -37,6 +38,13 @@ vi.mock("@/features/property-types/services", () => ({
 }))
 vi.mock("@/features/property-categories/services", () => ({
   PropertyCategoriesServicesImpl: { visible: vi.fn() },
+}))
+
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  redirect: vi.fn((path: string) => {
+    throw new Error(`REDIRECT ${path}`)
+  }),
 }))
 
 // `page.tsx` exporte aussi ses métadonnées, dont le helper lit l'environnement validé (absent des tests).
@@ -614,6 +622,126 @@ describe("états", () => {
 
     expect(await screen.findByText("Bien a")).toBeInTheDocument()
   })
+})
+
+describe("pages numérotées (liens pour les moteurs de recherche)", () => {
+  const pageLinks = () =>
+    within(
+      screen.getByRole("navigation", { name: "Pages du catalogue" })
+    ).getAllByRole("link")
+
+  const serverRender = (searchParams: Record<string, string>) =>
+    Page({
+      params: Promise.resolve({}),
+      searchParams: Promise.resolve(searchParams),
+    })
+
+  test("sous la liste, un vrai lien par page, la page de départ marquée", async () => {
+    stubRoutes(() => Response.json(catalogPage([property("a")], { total: 30 })))
+    renderPage()
+
+    await screen.findByText("Bien a")
+
+    expect(pageLinks().map((link) => link.getAttribute("href"))).toEqual([
+      "/properties",
+      "/properties?page=2",
+      "/properties?page=3",
+    ])
+    expect(pageLinks()[0]).toHaveAttribute("aria-current", "page")
+  })
+
+  test("`?page=2` part de la deuxième page et le pied de liste dit quels biens sont là", async () => {
+    const fetchMock = stubRoutes(() =>
+      Response.json(
+        catalogPage([property("m"), property("n")], { total: 30, page: 2 })
+      )
+    )
+    renderPage({ searchParams: "?page=2" })
+
+    await screen.findByText("Bien m")
+
+    expect(catalogCalls(fetchMock)).toEqual([{ pageSize: "12", page: "2" }])
+    expect(screen.getByText("Biens 13 à 14 sur 30")).toBeInTheDocument()
+    expect(pageLinks()[1]).toHaveAttribute("aria-current", "page")
+  })
+
+  test("une liste filtrée ou d'une seule page n'a pas de liens de pages", async () => {
+    stubRoutes(() => Response.json(catalogPage([property("a")], { total: 30 })))
+    renderPage({ searchParams: "?search=bien" })
+
+    await screen.findByText("Bien a")
+
+    expect(
+      screen.queryByRole("navigation", { name: "Pages du catalogue" })
+    ).not.toBeInTheDocument()
+  })
+
+  test("appliquer des filtres repart de la première page", async () => {
+    stubRoutes(() =>
+      Response.json(catalogPage([property("a")], { total: 30, page: 2 }))
+    )
+    const { onUrlUpdate } = renderPage({ searchParams: "?page=2" })
+    await screen.findByText("Bien a")
+
+    fireEvent.change(searchField(), { target: { value: "villa" } })
+    fireEvent.submit(panel())
+
+    await waitFor(() =>
+      expect(onUrlUpdate).toHaveBeenLastCalledWith("?search=villa")
+    )
+  })
+
+  test("le serveur précharge la page demandée", async () => {
+    getQueryClient().clear()
+    serverCatalog.mockResolvedValue(
+      catalogPage([property("y")], { total: 30, page: 3 })
+    )
+
+    await serverRender({ page: "3" })
+
+    expect(serverCatalog).toHaveBeenCalledWith({ pageSize: 12, page: 3 })
+  })
+
+  test.each([
+    [{ page: "9" }, 30, "/properties?page=3"],
+    [{ page: "9", search: "rien" }, 0, "/properties?search=rien"],
+  ])(
+    "au-delà de la dernière page (%o), retour à la dernière qui existe",
+    async (searchParams, total, path) => {
+      getQueryClient().clear()
+      serverCatalog.mockResolvedValue(catalogPage([], { total, page: 9 }))
+
+      await expect(serverRender(searchParams)).rejects.toThrow(
+        `REDIRECT ${path}`
+      )
+    }
+  )
+
+  test.each([
+    [{}, "Biens à louer et à vendre · GTA RP Flashback WL", "/properties"],
+    [
+      { page: "2" },
+      "Biens à louer et à vendre · GTA RP Flashback WL · page 2",
+      "/properties?page=2",
+    ],
+    [
+      { page: "2", search: "villa" },
+      "Biens à louer et à vendre · GTA RP Flashback WL",
+      "/properties",
+    ],
+  ])(
+    "métadonnées de %o : titre et adresse de référence",
+    async (searchParams, title, canonical) => {
+      await generateMetadata({
+        params: Promise.resolve({}),
+        searchParams: Promise.resolve(searchParams),
+      })
+
+      expect(generateTitleMetadata).toHaveBeenLastCalledWith(
+        expect.objectContaining({ title, canonical })
+      )
+    }
+  )
 })
 
 describe("préchargement serveur (`page.tsx`)", () => {

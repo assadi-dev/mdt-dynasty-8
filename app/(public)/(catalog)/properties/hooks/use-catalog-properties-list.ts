@@ -8,9 +8,11 @@ import {
   CATALOG_SEARCH_PARAMS,
   EMPTY_CATALOG_FILTERS,
   hasCatalogFilters,
+  isDefaultCatalogView,
   toCatalogDraft,
   toCatalogQuery,
   toCatalogSearchParams,
+  toCatalogStartPage,
   type CatalogFiltersDraft,
 } from "../services/catalog-properties.utils"
 import { useFetchCatalogPropertyInfiniteCollection } from "./use-fetch-catalog-property-infinite-collection"
@@ -30,6 +32,7 @@ export function useCatalogPropertiesList() {
     history: "replace",
   })
   const query = toCatalogQuery(params)
+  const startPage = toCatalogStartPage(params)
   const {
     data,
     isPending,
@@ -40,7 +43,7 @@ export function useCatalogPropertiesList() {
     hasNextPage,
     fetchNextPage,
     refetch,
-  } = useFetchCatalogPropertyInfiniteCollection(query)
+  } = useFetchCatalogPropertyInfiniteCollection(query, startPage)
 
   const firstPage = data?.pages[0]
   const properties = data
@@ -65,6 +68,10 @@ export function useCatalogPropertiesList() {
     isFetchingNextPage,
     loadMore: () => void fetchNextPage(),
     retry: () => void refetch(),
+
+    startPage,
+    // Le nombre de pages à lier sous la liste : celles du catalogue entier seulement (0 : aucun lien).
+    linkedPages: isDefaultCatalogView(params) ? (firstPage?.pageCount ?? 0) : 0,
 
     draft: toCatalogDraft(params),
     filtersKey: JSON.stringify(query),

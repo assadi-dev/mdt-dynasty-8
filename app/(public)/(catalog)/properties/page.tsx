@@ -1,7 +1,14 @@
-import { dehydrate, HydrationBoundary } from "@tanstack/react-query"
+import {
+  dehydrate,
+  HydrationBoundary,
+  type InfiniteData,
+} from "@tanstack/react-query"
 import type { Metadata } from "next"
+import { redirect } from "next/navigation"
 
+import { CATALOG } from "@/constants/catalog"
 import { APP_PAGES } from "@/core/page-and-routes"
+import type { CatalogPropertyCollection } from "@/features/properties/dto/schema"
 import { PropertyCategoriesServicesImpl } from "@/features/property-categories/services"
 import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { getQueryClient } from "@/lib/query-client"
@@ -13,15 +20,28 @@ import { PropertiesPageClient } from "./components/properties-page-client"
 import { CATALOG_PROPERTIES } from "./services/catalog-properties.queries"
 import { loadCatalogProperties } from "./services/catalog-properties.server"
 import {
+  isDefaultCatalogView,
   loadCatalogSearchParams,
+  toCatalogPagePath,
   toCatalogQuery,
+  toCatalogStartPage,
 } from "./services/catalog-properties.utils"
 
-export function generateMetadata(): Metadata {
+// Les pages 2, 3… du catalogue entier ont chacune leur titre et leur adresse de référence ; les vues filtrées ou triées
+// renvoient au catalogue.
+export async function generateMetadata({
+  searchParams,
+}: PageProps): Promise<Metadata> {
+  const params = await loadCatalogSearchParams(searchParams)
+  const page = toCatalogStartPage(params)
+  const isNumbered = page > 1 && isDefaultCatalogView(params)
+  const { title, description } = APP_PAGES.catalogProperties.seo
   return generateTitleMetadata({
-    title: APP_PAGES.catalogProperties.seo.title,
-    description: APP_PAGES.catalogProperties.seo.description,
-    canonical: APP_PAGES.catalogProperties.path,
+    title: isNumbered ? CATALOG.properties.pages.title(title, page) : title,
+    description,
+    canonical: isNumbered
+      ? toCatalogPagePath(page)
+      : APP_PAGES.catalogProperties.path,
   })
 }
 
@@ -34,19 +54,22 @@ export function generateMetadata(): Metadata {
 // les catégories visibles des listes de filtres. Le HTML reçu contient déjà les cartes (référencement, aucun squelette,
 // aucun saut de mise en page) ; les hooks client les relisent dans le cache sans nouvelle requête, puis le navigateur
 // charge les pages suivantes par la route. Un préchargement n'échoue jamais : si une lecture rate ici, le navigateur
-// réessaie.
+// réessaie. `?page=3` précharge la troisième page, d'où part alors le défilement (les liens sous la liste).
 //
 // Les lectures passent **directement par les services publics** (une URL relative ne se résout pas côté serveur).
 export default async function Page({ searchParams }: PageProps) {
-  const query = toCatalogQuery(await loadCatalogSearchParams(searchParams))
+  const params = await loadCatalogSearchParams(searchParams)
+  const query = toCatalogQuery(params)
+  const startPage = toCatalogStartPage(params)
+  const queryKey = CATALOG_PROPERTIES.collectionInfinite(query, startPage)
 
   const queryClient = getQueryClient()
   await Promise.all([
     queryClient.prefetchInfiniteQuery({
-      queryKey: CATALOG_PROPERTIES.collectionInfinite(query),
+      queryKey,
       queryFn: ({ pageParam }) =>
         loadCatalogProperties({ ...query, page: pageParam }),
-      initialPageParam: 1,
+      initialPageParam: startPage,
     }),
     queryClient.prefetchQuery({
       queryKey: VISIBLE_PROPERTY_TYPES.collection,
@@ -57,6 +80,14 @@ export default async function Page({ searchParams }: PageProps) {
       queryFn: () => PropertyCategoriesServicesImpl.visible(),
     }),
   ])
+
+  // Une page au-delà de la dernière (lien périmé, biens retirés) ramène à la dernière qui existe.
+  const pageCount =
+    queryClient.getQueryData<InfiniteData<CatalogPropertyCollection>>(queryKey)
+      ?.pages[0]?.pageCount
+  if (pageCount !== undefined && startPage > Math.max(1, pageCount)) {
+    redirect(toCatalogPagePath(Math.max(1, pageCount), params))
+  }
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

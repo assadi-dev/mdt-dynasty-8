@@ -11,11 +11,14 @@ import {
   CATALOG_SORTS,
   countCatalogSelectorFilters,
   EMPTY_CATALOG_FILTERS,
+  isDefaultCatalogView,
   loadCatalogSearchParams,
   toCatalogDraft,
+  toCatalogPagePath,
   toCatalogQuery,
   toCatalogSearchParams,
   toCatalogSort,
+  toCatalogStartPage,
   type CatalogSort,
 } from "../services/catalog-properties.utils"
 
@@ -41,6 +44,36 @@ describe("l'URL de la Galerie de l'accueil", () => {
     })
     // La requête est celle que le service public accepte.
     expect(listCatalogPropertiesSchema.safeParse(query).success).toBe(true)
+  })
+})
+
+describe("les pages numérotées", () => {
+  test.each([
+    ["", 1],
+    ["?page=3", 3],
+    ["?page=0", 1],
+    ["?page=-4", 1],
+    ["?page=abc", 1],
+  ])("« %s » part de la page %i", (search, page) => {
+    expect(toCatalogStartPage(loadCatalogSearchParams(search))).toBe(page)
+  })
+
+  test("l'adresse d'une page : la première ne s'écrit pas, les filtres se gardent", () => {
+    expect(toCatalogPagePath(1)).toBe("/properties")
+    expect(toCatalogPagePath(3)).toBe("/properties?page=3")
+    expect(
+      toCatalogPagePath(2, loadCatalogSearchParams("?search=villa&page=9"))
+    ).toBe("/properties?search=villa&page=2")
+  })
+
+  test.each([
+    ["", true],
+    ["?page=2", true],
+    ["?search=villa", false],
+    ["?isAvailable=true", false],
+    ["?orderBy=name&orderDirection=asc", false],
+  ])("« %s » est le catalogue entier : %s", (search, expected) => {
+    expect(isDefaultCatalogView(loadCatalogSearchParams(search))).toBe(expected)
   })
 })
 
@@ -82,6 +115,7 @@ describe("le tri", () => {
       isAvailable: null,
       orderBy: null,
       orderDirection: null,
+      page: 1,
     })
   })
 

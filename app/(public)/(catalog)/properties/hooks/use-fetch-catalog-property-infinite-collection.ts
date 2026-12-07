@@ -15,13 +15,14 @@ import { CATALOG_PROPERTIES } from "../services/catalog-properties.queries"
 //
 // Pendant le chargement d'autres filtres, les cartes affichées restent (`keepPreviousData`), atténuées par la grille.
 export function useFetchCatalogPropertyInfiniteCollection(
-  query: Omit<ListCatalogPropertiesDto, "page">
+  query: Omit<ListCatalogPropertiesDto, "page">,
+  startPage = 1
 ) {
   return useInfiniteQuery({
-    queryKey: CATALOG_PROPERTIES.collectionInfinite(query),
+    queryKey: CATALOG_PROPERTIES.collectionInfinite(query, startPage),
     queryFn: ({ pageParam, signal }) =>
       fetchCatalogPropertyCollectionApi({ ...query, page: pageParam }, signal),
-    initialPageParam: 1,
+    initialPageParam: startPage,
     getNextPageParam: nextCatalogPage,
     placeholderData: keepPreviousData,
   })

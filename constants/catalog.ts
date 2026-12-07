@@ -112,6 +112,20 @@ export const CATALOG = {
       nextError: "Impossible de charger la suite.",
       retry: "Réessayer",
     },
+    // Le même pied de liste quand on arrive par une page numérotée (`?page=3`) : les biens d'avant ne sont pas à
+    // l'écran, il dit lesquels le sont. `first` est le rang du premier.
+    statusFrom: {
+      loaded: (first: number, loaded: number, total: number) =>
+        `Biens ${first} à ${first + loaded - 1} sur ${total}`,
+      all: (first: number, total: number) =>
+        `Biens ${first} à ${total} sur ${total}`,
+    },
+    // Les liens vers chaque page, sous le pied de liste, et le titre d'une page numérotée.
+    pages: {
+      label: "Pages du catalogue",
+      page: (page: number) => `Page ${page}`,
+      title: (title: string, page: number) => `${title} · page ${page}`,
+    },
     // Aucun résultat : le catalogue est vide, ou les filtres ne laissent rien.
     empty: {
       title: "Le catalogue se prépare",
