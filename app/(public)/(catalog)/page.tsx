@@ -10,8 +10,9 @@ import { SelectionSection } from "./components/selection/selection-section"
 
 export function generateMetadata(): Metadata {
   return generateTitleMetadata({
-    title: APP_PAGES.catalog.label,
-    description: APP_PAGES.catalog.description,
+    title: APP_PAGES.catalog.seo.title,
+    description: APP_PAGES.catalog.seo.description,
+    canonical: APP_PAGES.catalog.path,
   })
 }
 

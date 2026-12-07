@@ -74,6 +74,10 @@
   `generateMetadata` et le préchargement ; **même 404** (`not-found.tsx`, `noindex`) pour un id inconnu ou mal formé, un bien
   supprimé, hors ligne ou sans photo — cf. `decisions/fiche-du-bien.md` et `maquette/decisions/fiche-bien-catalogue.md`
   (mise en page à vérifier sur `HJoQI`, animations à faire).
+- Référencement du catalogue (07/12/2026, branche `feat/referencement`) : `/sitemap.xml`, titres et descriptions annonçant le
+  serveur GTA RP, adresses canoniques, photo de couverture au partage d'une fiche, `/connexion` en `noindex`, cartes des biens
+  d'exception liées à leur fiche, 404 du site en français, premières photos et entrée du Hero qui n'attendent plus ; reste le
+  redimensionnement des photos — cf. `decisions/referencement.md`.
 - Serveur MCP, premier essai (24/11/2026, branche `feat/serveur-mcp`) : route `POST /api/mcp` protégée par OAuth 2.1 (Better Auth 1.7.27),
   routes de découverte `app/.well-known/`, page `/autorisation`, six outils en lecture seule (`list_clients`, `get_client`, `list_transactions`, `get_transaction`, `list_client_transactions`,
   `get_filter_options`), migration `0038` ; **parcours complet et outils vérifiés en local** (navigateur, jeton, rôles Admin et Employé) ; **essayé avec Claude et

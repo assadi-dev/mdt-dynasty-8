@@ -4,6 +4,7 @@ import { cn } from "cn"
 import { useState, type ReactNode } from "react"
 
 import { useEntranceObserver } from "../hooks/use-entrance-observer"
+import { toPhotoLoading, type PhotoLoading } from "../lib/photo-loading"
 import { CatalogEntranceItem, type CardEntrance } from "./catalog-entrance-item"
 
 // La grille d'une page à défilement infini du catalogue public : `/properties` et `/decorators` n'ont de différent que
@@ -36,7 +37,8 @@ export function CatalogEntranceGrid<TItem extends { id: string }>({
   className: string
   isRefetching?: boolean
   isBusy?: boolean
-  renderItem: (item: TItem) => ReactNode
+  // `photoLoading` : à passer à la photo de la carte, pour que celles des premières n'attendent pas.
+  renderItem: (item: TItem, photoLoading: PhotoLoading) => ReactNode
 }) {
   const observer = useEntranceObserver()
   // Les éléments présents au montage de la grille : eux seuls suivent `entrance`.
@@ -61,7 +63,7 @@ export function CatalogEntranceGrid<TItem extends { id: string }>({
           }
           observer={observer}
         >
-          {renderItem(item)}
+          {renderItem(item, toPhotoLoading(index))}
         </CatalogEntranceItem>
       ))}
     </ul>

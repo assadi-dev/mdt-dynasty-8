@@ -55,7 +55,7 @@ export function FeaturedMosaic({
         from={HERO_FROM}
         className={cn(
           ENTER,
-          "h-120 sm:h-full",
+          "h-120 rounded-lg has-focus-visible:shadow-lux-focus sm:h-full",
           columns.length > 0 ? "sm:w-1/2 sm:shrink-0" : "w-full"
         )}
       >

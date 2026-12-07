@@ -5,7 +5,7 @@ import "./globals.css"
 import { Providers } from "@/components/providers"
 import { ENV } from "@/core/env"
 import { APP_DESCRIPTION, PWA_THEME_COLOR } from "@/core/pwa"
-import { generateTitleMetadata } from "@/lib/page-metadata"
+import { generateTitleMetadata, OPEN_GRAPH_SITE } from "@/lib/page-metadata"
 import { cn } from "cn"
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" })
@@ -45,11 +45,7 @@ export function generateMetadata(): Metadata {
       description: APP_DESCRIPTION,
     }),
     metadataBase: new URL(ENV.BETTER_AUTH_URL),
-    openGraph: {
-      type: "website",
-      locale: "fr_FR",
-      siteName: ENV.APP_NAME,
-    },
+    openGraph: OPEN_GRAPH_SITE,
     twitter: {
       card: "summary_large_image",
     },

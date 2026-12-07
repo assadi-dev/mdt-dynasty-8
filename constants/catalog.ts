@@ -52,6 +52,17 @@ export const CATALOG = {
     unavailable: "Indisponible",
     submit: "Valider",
   },
+  // La page d'une adresse qui n'existe pas (`app/not-found.tsx`).
+  notFound: {
+    pageTitle: "Page introuvable",
+    eyebrow: "Erreur 404",
+    title: "Page",
+    accent: "introuvable",
+    description:
+      "Cette adresse ne mène à aucune page. Le lien est peut-être ancien ou incomplet.",
+    home: "Retour à l'accueil",
+    properties: "Voir les biens",
+  },
   // La page `/properties`, le catalogue complet (maquette `cD4Ck`, cf. maquette/decisions/catalogue-biens.md).
   // **Libellés non relus sur la maquette** (MCP pencil déconnecté, §9 du plan) : l'en-tête, le tri et le compteur
   // viennent de la note de spec `lRjmI`, à vérifier nœud par nœud.
@@ -213,6 +224,35 @@ export const CATALOG = {
   // **Libellés non relus sur la maquette** (MCP pencil déconnecté) : tous à vérifier nœud par nœud, ils sont ici pour être
   // corrigés en un seul endroit. Pas de section « Caractéristiques » (exclue de la fiche).
   property: {
+    // Ce que lisent les moteurs de recherche : le titre de la fiche, et la fin de sa description (le début est propre au
+    // bien, cf. `properties/[id]/services/catalog-property.utils.ts`).
+    seo: {
+      title: (name: string) => `${name} · GTA RP Flashback WL`,
+      suffix: " · Dynasty 8, serveur GTA RP Flashback WL.",
+      // « Bien meublé à louer ou à vendre, coffre de 1 500 kg » : ce qui complète un texte court ou absent.
+      facts: ({
+        isFurnished,
+        rental,
+        sale,
+        chestCapacity,
+      }: {
+        isFurnished: boolean
+        rental: boolean
+        sale: boolean
+        chestCapacity: string | null
+      }) => {
+        const offer =
+          rental && sale
+            ? " à louer ou à vendre"
+            : rental
+              ? " à louer"
+              : sale
+                ? " à vendre"
+                : ""
+        const chest = chestCapacity ? `, coffre de ${chestCapacity} kg` : ""
+        return `Bien ${isFurnished ? "meublé" : "non meublé"}${offer}${chest}`
+      },
+    },
     // Le nom accessible du bouton d'une carte de la Galerie : « Voir la fiche de Villa Aurore ».
     open: (name: string) => `Voir la fiche de ${name}`,
     // Le lien au-dessus de l'en-tête.
@@ -255,6 +295,9 @@ export const CATALOG = {
       // d'assistance (elle ouvre la visionneuse).
       more: (hidden: number) => `+${hidden}`,
       moreLabel: (total: number) => `Voir les ${total} photos`,
+      // La description d'une photo (`alt`) : « Villa Aurore, photo 2 sur 7 ».
+      alt: (name: string, position: number, total: number) =>
+        `${name}, photo ${position} sur ${total}`,
     },
     // Les sections sous la galerie : eyebrow, puis titre en deux tons (comme les sections de l'accueil).
     description: {

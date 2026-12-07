@@ -4,6 +4,7 @@ import { CATALOG } from "@/constants/catalog"
 import type { PublicDecorator } from "@/features/decorators/dto/schema"
 import { toFullName, toInitials } from "@/lib/full-name"
 
+import type { PhotoLoading } from "../lib/photo-loading"
 import { ParallaxPhoto } from "./parallax-photo"
 
 // La carte d'un décorateur (maquette `hSAsy`) : son portrait au ratio 250 × 340 (rayon 6, liseré or), puis son nom « Prénom
@@ -24,11 +25,14 @@ export function DecoratorCard({
   decorator,
   className = "w-62.5",
   sizes = "250px",
+  photoLoading,
   onOpen,
 }: {
   decorator: PublicDecorator
   className?: string
   sizes?: string
+  // Comment charger la photo : différée par défaut.
+  photoLoading?: PhotoLoading
   // Ouvre la fenêtre du décorateur ; absent, la carte n'est pas cliquable.
   onOpen?: (decorator: PublicDecorator) => void
 }) {
@@ -59,6 +63,7 @@ export function DecoratorCard({
         </span>
         {decorator.photoUrl && (
           <ParallaxPhoto
+            {...photoLoading}
             src={decorator.photoUrl}
             fallback={null}
             sizes={sizes}

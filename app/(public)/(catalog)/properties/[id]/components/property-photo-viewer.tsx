@@ -37,8 +37,11 @@ const PhotoSlider = dynamic(
 // **Mouvement** : aucun ajouté (`animation-expert`) : `data-catalog-gallery`, `data-catalog-photo` (clé = id du média, un
 // nouvel élément à chaque changement de photo), `data-catalog-thumb`.
 export function PropertyPhotoViewer({
+  name,
   photos,
 }: {
+  // Le nom du bien : il décrit chaque photo (`alt`), pour les moteurs de recherche d'images.
+  name: string
   photos: CatalogPropertyPhoto[]
 }) {
   const viewer = usePhotoViewer()
@@ -73,6 +76,7 @@ export function PropertyPhotoViewer({
             >
               <PropertyPhoto
                 src={current.url}
+                alt={TEXTS.alt(name, viewer.index + 1, total)}
                 sizes="(min-width: 1440px) 1100px, (min-width: 768px) 80vw, 100vw"
                 priority
               />
@@ -93,6 +97,7 @@ export function PropertyPhotoViewer({
 
       {rail.shown > 0 && (
         <PropertyPhotoRail
+          name={name}
           photos={photos.slice(0, rail.shown)}
           total={total}
           hidden={rail.hidden}

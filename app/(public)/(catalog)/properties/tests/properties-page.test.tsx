@@ -616,6 +616,35 @@ describe("états", () => {
   })
 })
 
+describe("chargement des photos", () => {
+  test("les photos des premières cartes ne sont pas différées", async () => {
+    stubRoutes(() =>
+      Response.json(
+        catalogPage(["a", "b", "c", "d", "e"].map((id) => property(id)))
+      )
+    )
+    renderPage()
+    await screen.findByText("Bien e")
+
+    const images = [...document.querySelectorAll("[data-catalog-card] img")]
+
+    expect(images.map((img) => img.getAttribute("loading"))).toEqual([
+      "eager",
+      "eager",
+      "eager",
+      "eager",
+      "lazy",
+    ])
+    expect(images.map((img) => img.getAttribute("fetchpriority"))).toEqual([
+      "high",
+      null,
+      null,
+      null,
+      null,
+    ])
+  })
+})
+
 describe("préchargement serveur (`page.tsx`)", () => {
   test("la page lit l'URL, précharge la première page par le service public : aucun appel au réseau ni squelette au premier rendu", async () => {
     getQueryClient().clear()

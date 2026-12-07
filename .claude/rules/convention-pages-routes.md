@@ -18,6 +18,7 @@ Le registre est `APP_PAGES`, dans `core/page-and-routes.ts` (types dans
    | `path` | oui | route, commence par `/`, sans groupe de routes `(x)` |
    | `description` | oui | **50 caractères au plus** (`PAGE_DESCRIPTION_MAX_LENGTH`) |
    | `icon` | non | une icône `lucide-react` (le type `LucideIcon`) |
+   | `seo` | pages publiques du catalogue | `{ title, description }` pour les moteurs de recherche et le partage : 120 à 160 caractères, à passer à `generateMetadata` avec `canonical` (cf. `decisions/referencement.md`) |
 
 2. **Partout où l'on désigne une page, lire `APP_PAGES`** — jamais un titre, une
    description ou une URL écrits en dur : `generateMetadata` des pages, `href` d'un lien,

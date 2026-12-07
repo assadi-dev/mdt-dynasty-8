@@ -38,9 +38,10 @@ export function CatalogPropertyGrid({
       className={CARD_GRID}
       isRefetching={isRefetching}
       isBusy={isBusy}
-      renderItem={(property) => (
+      renderItem={(property, photoLoading) => (
         <PropertyGalleryCard
           property={property}
+          photoLoading={photoLoading}
           sizes={CARD_SIZES}
           className={CARD_FRAME}
         />

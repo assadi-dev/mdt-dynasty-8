@@ -43,7 +43,9 @@ test("la fiche d'un bien se charge sans compte : retour au catalogue, nom, adres
 
   const response = await page.goto(`/properties/${property.id}`)
   expect(response?.status()).toBe(200)
-  await expect(page).toHaveTitle(`Dynasty 8 - ${property.name}`)
+  await expect(page).toHaveTitle(
+    `Dynasty 8 - ${property.name} · GTA RP Flashback WL`
+  )
   await expect(
     page.getByRole("heading", { level: 1, name: property.name })
   ).toBeVisible()

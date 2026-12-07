@@ -52,7 +52,10 @@ export function PropertyPageClient({ propertyId }: { propertyId: string }) {
             >
               <div className="flex flex-col gap-8 lg:gap-10">
                 <PropertyHeader property={property} />
-                <PropertyPhotoViewer photos={property.photos} />
+                <PropertyPhotoViewer
+                  name={property.name}
+                  photos={property.photos}
+                />
               </div>
               <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-x-10 xl:grid-cols-[minmax(0,1fr)_380px]">
                 <div className="flex min-w-0 flex-col gap-12 lg:gap-16">

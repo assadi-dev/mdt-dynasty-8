@@ -230,10 +230,10 @@ phrase, puis le libellé du CTA ferme la marche par un fondu sobre (`Reveal`). *
   sur mobile et nom accessible du `h1` inchangés).
 - **Masque en `clip-path`, pas `overflow-hidden`** : sur un `inline-block`, ce dernier déplace la ligne
   de base. Ses marges négatives laissent passer ce qui déborde de l'interligne serré.
-- **`prefers-reduced-motion`** : `MotionConfig` ne coupe que les transformations. Le `clip-path` de
-  l'eyebrow ne serait pas couvert : une classe `motion-reduce:` l'annule. Il reste le fondu.
-- **Sans JavaScript** : Motion écrit l'état de départ dans le HTML ; `@media (scripting: none)` le lève
-  (`VISIBLE_WITHOUT_JS`), le texte reste lisible.
+- **En CSS, plus en Motion** (07/12/2026, `hero-entrance.module.css`) : même enchaînement et mêmes durées, mais il démarre au
+  premier affichage. Motion écrivait `opacity: 0` dans le HTML et ne le levait qu'après l'hydratation : sur un mobile lent,
+  le haut de l'accueil restait vide plus de 5 s. Sans JavaScript, le texte est lisible sans réglage particulier.
+- **`prefers-reduced-motion`** : plus de déplacement ni d'ouverture, il reste le fondu, au même moment.
 
 ## 13. Section Sélection — « Nos Biens d'Exception » (04/11/2026)
 

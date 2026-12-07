@@ -603,7 +603,7 @@ describe("rendu (préchargement serveur)", () => {
     ).not.toBeInTheDocument()
   })
 
-  test("le titre de l'onglet est le nom du bien, sa description l'accroche", async () => {
+  test("métadonnées : le nom du bien, sa description, son adresse de référence et sa couverture au partage", async () => {
     serverDetail.mockResolvedValue(detail())
 
     await generateMetadata({
@@ -612,8 +612,14 @@ describe("rendu (préchargement serveur)", () => {
     })
 
     expect(titleMetadata).toHaveBeenCalledWith({
-      title: "Villa Vespucci Beach",
-      description: "Villa pieds dans l'eau",
+      title: "Villa Vespucci Beach · GTA RP Flashback WL",
+      description:
+        "Villa pieds dans l'eau — Grande terrasse face à l'océan. — Bien meublé à louer ou à vendre, coffre de 1 500 kg · Dynasty 8, serveur GTA RP Flashback WL.",
+      canonical: `/properties/${ID}`,
+      shareImage: {
+        url: "/api/v1/media?key=photos%2Fproperties%2F1.jpg",
+        alt: "Villa Vespucci Beach",
+      },
     })
   })
 })
@@ -706,6 +712,24 @@ describe("bien introuvable", () => {
 })
 
 describe("galerie", () => {
+  test("chaque photo est décrite par le nom du bien et son rang", async () => {
+    serverDetail.mockResolvedValue(detail())
+    stubNetwork()
+
+    await renderPage()
+
+    const gallery = screen.getByRole("region", { name: "Photos du bien" })
+    // La photo principale, puis les trois vignettes.
+    expect(
+      [...gallery.querySelectorAll("img")].map((img) => img.getAttribute("alt"))
+    ).toEqual([
+      "Villa Vespucci Beach, photo 1 sur 3",
+      "Villa Vespucci Beach, photo 1 sur 3",
+      "Villa Vespucci Beach, photo 2 sur 3",
+      "Villa Vespucci Beach, photo 3 sur 3",
+    ])
+  })
+
   test("une seule photo : la photo principale, sans rail de vignettes", async () => {
     serverDetail.mockResolvedValue(detail({ photos: photos(1) }))
     stubNetwork()

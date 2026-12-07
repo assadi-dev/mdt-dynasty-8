@@ -13,6 +13,11 @@ import {
 // Longueur maximale de `description`.
 export const PAGE_DESCRIPTION_MAX_LENGTH = 50
 
+// Longueur de `seo.description` (cf. `decisions/referencement.md`) : en dessous elle dit trop peu, au-delà les moteurs de
+// recherche la coupent.
+export const SEO_DESCRIPTION_MIN_LENGTH = 120
+export const SEO_DESCRIPTION_MAX_LENGTH = 160
+
 // Registre des pages de l'app : titre (`label`), description, route (`path`), icône
 // facultative. Toute page y est déclarée à sa création, et tout endroit qui désigne une
 // page (metadata, lien, redirection, menu, fil d'Ariane) lit ce registre au lieu d'écrire
@@ -29,6 +34,11 @@ export const APP_PAGES = {
     label: "Catalogue",
     path: "/",
     description: "Catalogue",
+    seo: {
+      title: "Agence immobilière GTA RP Flashback WL",
+      description:
+        "Dynasty 8, l'agence immobilière de Los Santos sur le serveur GTA RP Flashback WL : biens à louer ou à vendre et décorateurs d'intérieur.",
+    },
     icon: LayoutDashboard,
   },
   // Le catalogue complet des biens, public (`/properties`) : à ne pas confondre avec `manageProperties`, la gestion
@@ -37,6 +47,11 @@ export const APP_PAGES = {
     label: "Catalogue des biens",
     path: "/properties",
     description: "Tous les biens de l'agence Dynasty 8",
+    seo: {
+      title: "Biens à louer et à vendre · GTA RP Flashback WL",
+      description:
+        "Les biens de l'agence Dynasty 8 à Los Santos, sur le serveur GTA RP Flashback WL : appartements, maisons, bureaux, entrepôts et garages.",
+    },
     icon: Home,
   },
   // Les décorateurs de l'agence, côté public (`/decorators`) : à ne pas confondre avec `manageDecorators`, leur gestion
@@ -45,6 +60,11 @@ export const APP_PAGES = {
     label: "Nos décorateurs",
     path: "/decorators",
     description: "Les décorateurs d'intérieur de l'agence",
+    seo: {
+      title: "Décorateurs d'intérieur · GTA RP Flashback WL",
+      description:
+        "Les décorateurs d'intérieur de l'agence Dynasty 8, sur le serveur GTA RP Flashback WL : leur style de décoration et leurs coordonnées.",
+    },
     icon: Users,
   },
   // La fiche publique d'un bien (`/properties/[id]`) : à ne pas confondre avec `propertiesEditor`, la modification

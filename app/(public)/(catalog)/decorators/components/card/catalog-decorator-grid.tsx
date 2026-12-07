@@ -39,9 +39,10 @@ export function CatalogDecoratorGrid({
       className={CATALOG_DECORATOR_GRID}
       isRefetching={isRefetching}
       isBusy={isBusy}
-      renderItem={(decorator) => (
+      renderItem={(decorator, photoLoading) => (
         <DecoratorCard
           decorator={decorator}
+          photoLoading={photoLoading}
           className="w-full"
           sizes={CARD_SIZES}
           onOpen={onOpen}
