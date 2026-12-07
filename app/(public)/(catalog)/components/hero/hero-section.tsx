@@ -3,16 +3,13 @@
 import { cn } from "cn"
 import { ArrowDown } from "lucide-react"
 
-import { Reveal } from "@/components/shared/Motion/reveal"
+import { enterDelay } from "@/app/(public)/catalog/lib/catalog-entrance"
 
 import { HeroBackground } from "./hero-background"
-import { HERO_ENTRANCE, VISIBLE_WITHOUT_JS } from "./hero-entrance"
+import { HERO_ENTRANCE } from "./hero-entrance"
+import styles from "./hero-entrance.module.css"
 import { HeroEyebrow } from "./hero-eyebrow"
 import { MaskedWords } from "./masked-words"
-
-// Le sous-titre et le libellé du CTA entrent sobrement, après le titre.
-const SUBTITLE_OFFSET = { y: 12 }
-const FOOTER_OFFSET = { y: 8 }
 
 // Hero plein écran (frame `AzNTe`, note `jSpjw`) : pas de recherche ni de filtre ici (la
 // recherche est dans l'en-tête de la Galerie).
@@ -43,23 +40,19 @@ export function HeroSection() {
         </h1>
 
         <p className="max-w-[460px] font-lux-body text-[15px] leading-[1.7] text-fg-2">
-          <Reveal
-            as="span"
-            className={cn("block", VISIBLE_WITHOUT_JS)}
-            delay={HERO_ENTRANCE.subtitleFirst}
-            from={SUBTITLE_OFFSET}
+          <span
+            className={cn("block", styles.lift)}
+            style={enterDelay(HERO_ENTRANCE.subtitleFirst)}
           >
             Des biens d&apos;exception, des intérieurs signés par nos
             décorateurs.
-          </Reveal>{" "}
-          <Reveal
-            as="span"
-            className={cn("block", VISIBLE_WITHOUT_JS)}
-            delay={HERO_ENTRANCE.subtitleSecond}
-            from={SUBTITLE_OFFSET}
+          </span>{" "}
+          <span
+            className={cn("block", styles.lift)}
+            style={enterDelay(HERO_ENTRANCE.subtitleSecond)}
           >
             Chaque adresse devient une expérience.
-          </Reveal>
+          </span>
         </p>
       </div>
 
@@ -77,17 +70,16 @@ export function HeroSection() {
         aria-label="Découvrir nos biens"
         className="absolute bottom-16 flex flex-col items-center gap-3"
       >
-        <Reveal
-          as="span"
+        <span
           className={cn(
             "font-lux-body text-[10.5px] tracking-[0.18em] text-subtle uppercase",
-            VISIBLE_WITHOUT_JS
+            styles.lift,
+            styles.liftSmall
           )}
-          delay={HERO_ENTRANCE.scrollLabel}
-          from={FOOTER_OFFSET}
+          style={enterDelay(HERO_ENTRANCE.scrollLabel)}
         >
           Découvrir nos biens
-        </Reveal>
+        </span>
         <span className="relative flex size-14 items-center justify-center">
           <span
             aria-hidden
