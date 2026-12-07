@@ -11,7 +11,7 @@ import { isInternalPath } from "@/features/links/dto/schema"
 
 import { useFetchLink } from "../../hooks/use-fetch-link"
 import { useFetchLinkFrame } from "../../hooks/use-fetch-link-frame"
-import { isInsecureUrl, toDisplayUrl } from "../../services/links.utils"
+import { isInsecureUrl } from "../../services/links.utils"
 import { useLinkBrowser } from "../hooks/use-link-browser"
 import { BrowserBar } from "./browser/browser-bar"
 import {
