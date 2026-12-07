@@ -8,26 +8,11 @@ import { ListError } from "@/components/shared/ListStates/list-states"
 import { CATALOG } from "@/constants/catalog"
 import type { CatalogProperty } from "@/features/properties/dto/schema"
 
-import { CATALOG_PAGE_SIZE } from "../services/catalog-properties.utils"
 import { CatalogEmpty } from "./card/catalog-empty"
 import { CatalogLoadingRow } from "./card/catalog-loading-row"
 import { CatalogPropertyGrid } from "./card/catalog-property-grid"
-import { CatalogPagination } from "./catalog-pagination"
 
 const RESULTS_HEADING_ID = "catalogue-resultats"
-
-// Les textes du pied de liste selon la page de départ.
-function statusTexts(startPage: number) {
-  const { status, statusFrom } = CATALOG.properties
-  if (startPage === 1) return status
-  const first = (startPage - 1) * CATALOG_PAGE_SIZE + 1
-  return {
-    ...status,
-    loaded: (loaded: number, total: number) =>
-      statusFrom.loaded(first, loaded, total),
-    all: (total: number) => statusFrom.all(first, total),
-  }
-}
 
 // La zone des résultats (`lqBKR`, puis `s7jwdZ` et `GUmzs`) et ses états :
 //
@@ -35,7 +20,7 @@ function statusTexts(startPage: number) {
 // - **erreur** sans rien à montrer : le message et « Réessayer » ;
 // - **aucun résultat** : `CatalogEmpty` (catalogue vide, ou filtres trop étroits avec « Effacer les filtres ») ;
 // - **résultats** : la grille, la rangée de chargement pendant que la page suivante arrive, puis le pied de liste, repère
-//   du défilement infini, et les liens vers chaque page (`CatalogPagination`).
+//   du défilement infini.
 //
 // Un titre `h2` pour les seules technologies d'assistance : il range les noms des cartes (`h3`) sous le titre de la page.
 //
@@ -47,8 +32,6 @@ function statusTexts(startPage: number) {
 // serveur), sinon à son arrivée à l'écran. Vide et erreur entrent en fondu.
 export function CatalogResults({
   resultsKey,
-  startPage,
-  linkedPages,
   properties,
   total,
   hasData,
@@ -62,10 +45,8 @@ export function CatalogResults({
   onRetry,
   onReset,
 }: {
-  // Change avec les filtres appliqués et la page de départ.
+  // Change avec les filtres appliqués.
   resultsKey: string
-  startPage: number
-  linkedPages: number
   properties: CatalogProperty[]
   total: number
   hasData: boolean
@@ -117,7 +98,7 @@ export function CatalogResults({
               <CatalogLoadingRow className={styles.fadeIn} />
             )}
             <CatalogScrollStatus
-              texts={statusTexts(startPage)}
+              texts={CATALOG.properties.status}
               loaded={properties.length}
               total={total}
               hasNextPage={hasNextPage}
@@ -125,9 +106,6 @@ export function CatalogResults({
               isNextPageError={isNextPageError}
               onLoadMore={onLoadMore}
             />
-            {linkedPages > 1 && (
-              <CatalogPagination current={startPage} pageCount={linkedPages} />
-            )}
           </>
         )
       ) : isError ? (

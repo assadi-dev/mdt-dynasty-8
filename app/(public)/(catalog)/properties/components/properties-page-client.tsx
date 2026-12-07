@@ -61,9 +61,7 @@ export function PropertiesPageClient() {
           />
         </div>
         <CatalogResults
-          resultsKey={`${list.filtersKey}:${list.startPage}`}
-          startPage={list.startPage}
-          linkedPages={list.linkedPages}
+          resultsKey={list.filtersKey}
           properties={list.properties}
           total={list.total}
           hasData={list.hasData}
