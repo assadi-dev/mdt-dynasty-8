@@ -77,4 +77,11 @@ describe("robots.txt", () => {
     expect(url).toBe("https://dynasty.test/sitemap.xml")
     expect(JSON.stringify(rules)).not.toContain("/connexion")
   })
+
+  // Un `Allow: /` placé avant les `Disallow` les annule chez un robot qui s'arrête à la première règle qui convient.
+  test("n'ouvre explicitement que la route des photos", async () => {
+    const { rules } = await robots()
+
+    expect(rules).toMatchObject({ allow: "/api/v1/media" })
+  })
 })
