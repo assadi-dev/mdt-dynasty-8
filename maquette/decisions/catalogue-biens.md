@@ -38,6 +38,9 @@ Demandé explicitement : **défilement infini**, pas de pagination à boutons �
 maquette, qui ne dessine qu'un compteur de résultats (`GUmzs` « Scroll Status »), aucun contrôle
 précédent/suivant (cf. §4).
 
+**Mise à jour du 07/12/2026** : des **liens de pages** numérotés sont ajoutés sous le compteur, pour le référencement. Le
+défilement infini reste la façon de parcourir le catalogue (cf. `decisions/referencement.md`).
+
 ## 2. Structure du frame (`cD4Ck`, 1440×3293)
 
 | Frame | Contenu |

@@ -21,6 +21,15 @@ Mis en place le 07/12/2026, sur la branche `feat/referencement`.
   `generateTitleMetadata({ shareImage })`.
 - **`/connexion` en `noindex`**, mais explorable : un moteur doit pouvoir lire la balise.
 - **Biens d'exception** : les cartes de l'accueil mènent à la fiche.
+- **Page 404 du site** (`app/not-found.tsx`) : en français, avec un retour vers l'accueil et vers les biens, à la place de
+  celle de Next en anglais. Sans barre ni pied de page et sans composant client : ce que la 404 racine importe est chargé
+  par toutes les pages. Elle partage `NotFoundScreen` (`app/(public)/catalog/components/`) avec « Bien introuvable ».
+- **Liens de pages sur `/properties`** : sous le compteur du défilement, un vrai lien par page de 12 (`?page=N`), pour qu'un
+  moteur atteigne chaque fiche sans faire défiler. Le serveur rend la page demandée, avec son titre (« · page N ») et son
+  adresse canonique ; au-delà de la dernière, redirection vers la dernière. Le défilement infini continue à partir de là.
+  Les liens n'existent que sur le catalogue entier au tri par défaut : une liste filtrée ou triée garde `/properties` comme
+  adresse canonique. **Écart avec la maquette**, qui ne voulait aucun bouton de pagination
+  (`maquette/decisions/catalogue-biens.md`).
 
 ## Pas fait
 
