@@ -51,7 +51,7 @@ export function LinkBrowserPageClient({ id }: { id: string }) {
     link
       ? {
           title: link.title,
-          subtitle: link.description || toDisplayUrl(link.url),
+          subtitle: link.description || "",
           parentHref: APP_PAGES.links.path,
         }
       : null

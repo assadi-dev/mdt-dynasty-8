@@ -166,7 +166,7 @@ export function LinkCard({
           )}
           <span
             title={link.url}
-            className="truncate font-mono text-[11px] text-muted-foreground"
+            className="hidden truncate font-mono text-[11px] text-muted-foreground"
           >
             {toDisplayUrl(link.url)}
           </span>
