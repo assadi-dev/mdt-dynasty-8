@@ -16,6 +16,7 @@ const TEXTS = CATALOG.property.gallery
 //
 // Clé = id du média : une vignette garde son élément d'un rendu à l'autre (`data-catalog-thumb`).
 export function PropertyPhotoRail({
+  name,
   photos,
   total,
   hidden,
@@ -23,6 +24,7 @@ export function PropertyPhotoRail({
   onSelect,
   onMore,
 }: {
+  name: string
   // Les photos du rail (les premières du bien, `PHOTO_RAIL_SIZE` au plus).
   photos: CatalogPropertyPhoto[]
   total: number
@@ -63,6 +65,7 @@ export function PropertyPhotoRail({
             >
               <PropertyPhoto
                 src={photo.url}
+                alt={TEXTS.alt(name, index + 1, total)}
                 sizes="(min-width: 1024px) 160px, (min-width: 768px) 136px, 20vw"
                 className={cn(
                   "transition-opacity motion-reduce:transition-none",

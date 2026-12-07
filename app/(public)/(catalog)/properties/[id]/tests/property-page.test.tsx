@@ -712,6 +712,24 @@ describe("bien introuvable", () => {
 })
 
 describe("galerie", () => {
+  test("chaque photo est décrite par le nom du bien et son rang", async () => {
+    serverDetail.mockResolvedValue(detail())
+    stubNetwork()
+
+    await renderPage()
+
+    const gallery = screen.getByRole("region", { name: "Photos du bien" })
+    // La photo principale, puis les trois vignettes.
+    expect(
+      [...gallery.querySelectorAll("img")].map((img) => img.getAttribute("alt"))
+    ).toEqual([
+      "Villa Vespucci Beach, photo 1 sur 3",
+      "Villa Vespucci Beach, photo 1 sur 3",
+      "Villa Vespucci Beach, photo 2 sur 3",
+      "Villa Vespucci Beach, photo 3 sur 3",
+    ])
+  })
+
   test("une seule photo : la photo principale, sans rail de vignettes", async () => {
     serverDetail.mockResolvedValue(detail({ photos: photos(1) }))
     stubNetwork()

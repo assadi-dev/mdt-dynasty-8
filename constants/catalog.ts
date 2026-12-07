@@ -295,6 +295,9 @@ export const CATALOG = {
       // d'assistance (elle ouvre la visionneuse).
       more: (hidden: number) => `+${hidden}`,
       moreLabel: (total: number) => `Voir les ${total} photos`,
+      // La description d'une photo (`alt`) : « Villa Aurore, photo 2 sur 7 ».
+      alt: (name: string, position: number, total: number) =>
+        `${name}, photo ${position} sur ${total}`,
     },
     // Les sections sous la galerie : eyebrow, puis titre en deux tons (comme les sections de l'accueil).
     description: {

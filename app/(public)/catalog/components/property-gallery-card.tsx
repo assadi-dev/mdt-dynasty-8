@@ -7,6 +7,7 @@ import { CATALOG } from "@/constants/catalog"
 import { APP_PAGES } from "@/core/page-and-routes"
 import type { GalleryProperty } from "@/features/gallery/dto/schema"
 
+import type { PhotoLoading } from "../lib/photo-loading"
 import { ParallaxPhoto } from "./parallax-photo"
 import { StatusBadge } from "./status-badge"
 
@@ -48,6 +49,7 @@ export function PropertyGalleryCard({
   property,
   heading: Heading = "h3",
   sizes = DEFAULT_SIZES,
+  photoLoading,
   className,
 }: {
   property: GalleryProperty
@@ -56,6 +58,8 @@ export function PropertyGalleryCard({
   // La largeur de la carte selon l'écran (`sizes` de la photo) : à régler quand la grille de l'appelant n'est pas celle
   // du défaut (le catalogue complet a deux colonnes dès le mobile).
   sizes?: string
+  // Comment charger la photo : différée par défaut.
+  photoLoading?: PhotoLoading
   className?: string
 }) {
   const available = property.status === "available"
@@ -76,6 +80,7 @@ export function PropertyGalleryCard({
         className="absolute inset-0 z-10 rounded-lg outline-none"
       />
       <ParallaxPhoto
+        {...photoLoading}
         src={property.coverUrl}
         sizes={sizes}
         className={cn(!available && "grayscale")}
