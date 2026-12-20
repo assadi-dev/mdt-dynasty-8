@@ -104,4 +104,20 @@ Fenêtre « Modifier la fiche » et « Changer la photo » seule (depuis le pann
 (la première est la fenêtre d'ajout préremplie, la seconde le recadrage seul, avec « Retirer la photo » et
 « Enregistrer la photo »), confirmation de suppression (un ou plusieurs), barre d'actions groupées, états vide / chargement / erreur, mobile.
 
+## Réalisations (validé le 20/12/2026)
+
+Trame `decorateurs-realisations.html` (Open Design) ; captures `maquette/images/bo-decorateurs-realisations-*-v4.png` ;
+plan d'implémentation : `docs/plan-realisations-decorateurs.md`. Pas encore en code.
+
+- **Colonne « Réalisations »**, 2ᵉ du tableau : bouton à icône avec le nombre d'images ; contour en tirets et icône
+  d'ajout quand il n'y en a aucune.
+- **Fiche** (960 px, feuille en bas sur mobile) façon affiche de film : la première réalisation en fond fondu, portrait
+  3:4, « Prénom Nom » en Cormorant, type de décoration en italique, pastilles expérience et temps de création ; puis les
+  images en mosaïque (4 colonnes dès 768 px, 3 dès 480 px, 2 en dessous), ouvertes en grand au clic.
+- **La fiche suit le thème** : claire en Ivoire et dynasty, sombre en lux. Aucune variante sombre forcée.
+- **Sans réalisation** : le portrait flouté en fond, un état vide et « Ajouter des réalisations ».
+- **Gérer les images** (dans la même fenêtre) : dépôt, collage, réordonnancement, retrait ; la 1ʳᵉ est l'affiche ;
+  30 images, 800 Ko chacune.
+- **Suppression d'un décorateur** : la confirmation annonce les réalisations effacées définitivement.
+
 Frames liées : [[bo-employes]] (tableau, panneau, étapes), [[bo-trombinoscope]].
