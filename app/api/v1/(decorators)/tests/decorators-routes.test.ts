@@ -114,6 +114,7 @@ describe("GET /decorator/[id]/catalog", () => {
     email: "rose@mail.fb",
     experience: "Amateur",
     averageCreationTime: "Quelques heures",
+    works: [{ id: "work-id", url: "/api/v1/media?key=work.jpg" }],
   }
   const call = (id: string) =>
     GET_CATALOG_DETAIL(request(`decorator/${id}/catalog`), {
