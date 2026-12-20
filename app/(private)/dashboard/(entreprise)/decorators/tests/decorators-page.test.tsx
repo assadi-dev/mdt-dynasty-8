@@ -39,6 +39,8 @@ vi.mock("../hooks/use-decorators-selection-actions", () => ({
   useDecoratorsSelectionActions: () => selectionActions,
 }))
 const rowActions = vi.hoisted(() => ({
+  showWorks: vi.fn(),
+  addWorks: vi.fn(),
   create: vi.fn(),
   edit: vi.fn(),
   changePhoto: vi.fn(),
@@ -53,12 +55,16 @@ const ALL: DecoratorAbilities = {
   canUpdate: true,
   canUpdatePhoto: true,
   canDelete: true,
+  canViewWorks: true,
+  canUpdateWorks: true,
 }
 const NONE: DecoratorAbilities = {
   canCreate: false,
   canUpdate: false,
   canUpdatePhoto: false,
   canDelete: false,
+  canViewWorks: false,
+  canUpdateWorks: false,
 }
 
 // jsdom n'a pas de `matchMedia` : on simule l'écran (`screenState.wide` : vue large, panneau possible).
@@ -99,6 +105,7 @@ const decorator = (overrides: Partial<Decorator> = {}): Decorator => ({
   decorationType: "Pas de type de décoration, est apte à tout style",
   photoId: null,
   photoUrl: null,
+  worksCount: 0,
   createdAt: new Date("2026-10-28T10:00:00Z"),
   updatedAt: new Date("2026-10-28T10:00:00Z"),
   ...overrides,
@@ -389,12 +396,13 @@ describe("ajout, modification et photo", () => {
     ).not.toBeInTheDocument()
   })
 
-  test("le menu « ⋮ » : « Changer la photo », « Modifier », puis « Supprimer » en dernier", async () => {
+  test("le menu « ⋮ » : « Ajouter des réalisations », « Changer la photo », « Modifier », puis « Supprimer » en dernier", async () => {
     fetchCollection.mockResolvedValue(page([ROSE]))
     renderPage()
 
     const items = await openMenu()
     expect(items.map((item) => item.textContent)).toEqual([
+      DECORATOR.rowAction.addWorks,
       DECORATOR.rowAction.changePhoto,
       DECORATOR.rowAction.edit,
       DECORATOR.rowAction.delete,
@@ -406,6 +414,7 @@ describe("ajout, modification et photo", () => {
       ALL,
       { ...NONE, canDelete: true, canUpdate: true },
       { ...NONE, canDelete: true, canUpdatePhoto: true },
+      { ...NONE, canDelete: true, canUpdateWorks: true },
       { ...NONE, canDelete: true },
     ]
     for (const abilities of combinations) {
@@ -426,6 +435,7 @@ describe("ajout, modification et photo", () => {
 
     const names = (await openMenu()).map((item) => item.textContent)
     expect(names).toEqual([
+      DECORATOR.rowAction.addWorks,
       DECORATOR.rowAction.edit,
       DECORATOR.rowAction.delete,
     ])
@@ -448,6 +458,7 @@ describe("ajout, modification et photo", () => {
     renderPage()
 
     for (const [label, action] of [
+      [DECORATOR.rowAction.addWorks, rowActions.addWorks],
       [DECORATOR.rowAction.changePhoto, rowActions.changePhoto],
       [DECORATOR.rowAction.edit, rowActions.edit],
     ] as const) {

@@ -4,10 +4,10 @@ import "react-photo-view/dist/react-photo-view.css"
 
 import { ExpandIcon, ZoomInIcon, ZoomOutIcon } from "lucide-react"
 import dynamic from "next/dynamic"
-import { useEffect, useRef, useState } from "react"
+import { useRef, useState } from "react"
 
 import { CLIENT_DOCUMENT } from "@/constants/client-document"
-import { useModalLock } from "@/hooks/use-modal-lock"
+import { useViewerOverModal } from "@/hooks/use-viewer-over-modal"
 
 // La visionneuse plein écran de `react-photo-view` (déjà celle de la fiche publique d'un bien), en version contrôlée
 // (`PhotoSlider`) : elle est chargée à la première ouverture seulement, côté navigateur. Elle gère le zoom (molette,
@@ -45,9 +45,8 @@ function ZoomToolButton({
 // L'image d'un document dans la fenêtre d'aperçu : affichée en entier, c'est un bouton — un clic l'ouvre dans la
 // visionneuse plein écran, pour la lire en grand et zoomer.
 //
-// La visionneuse se pose sur la page, **hors de la fenêtre** : sans précaution, un clic sur son fond ou Échap fermerait
-// aussi la fenêtre d'aperçu. `useModalLock` la tient fermée tant que la visionneuse est ouverte ; en la fermant, le
-// focus revient sur l'image.
+// La visionneuse se pose sur la page, hors de la fenêtre (`useViewerOverModal`) ; en la fermant, le focus revient sur
+// l'image.
 export function DocumentImage({
   src,
   alt,
@@ -60,20 +59,7 @@ export function DocumentImage({
   const [isOpen, setIsOpen] = useState(false)
   const [hasOpened, setHasOpened] = useState(false)
   const buttonRef = useRef<HTMLButtonElement>(null)
-  useModalLock(isOpen)
-
-  // Échap ferme la visionneuse. La fenêtre d'aperçu garde le focus et reçoit la touche avant elle : on la prend en
-  // phase de capture, sans la laisser descendre, pour que seule la visionneuse se ferme.
-  useEffect(() => {
-    if (!isOpen) return
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape") return
-      event.stopPropagation()
-      setIsOpen(false)
-    }
-    window.addEventListener("keydown", onKeyDown, true)
-    return () => window.removeEventListener("keydown", onKeyDown, true)
-  }, [isOpen])
+  useViewerOverModal(isOpen, () => setIsOpen(false))
 
   return (
     <>

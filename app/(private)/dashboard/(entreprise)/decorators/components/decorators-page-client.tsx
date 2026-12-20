@@ -26,7 +26,8 @@ import { DecoratorsEmpty } from "./table/decorators-empty"
 // l'URL), ouvert par l'avatar et le nom d'une ligne. Recherche, tri, page, colonnes affichées et sélection
 // passent par `useDecoratorsTable`. « Ajouter un décorateur » (le seul bouton or plein, `decorator:create`)
 // ouvre la fenêtre en trois étapes, la même que « Modifier la fiche ». Chaque ligne a son menu « ⋮ » (« Changer la
-// photo », « Modifier », puis « Supprimer » en dernier) ; avec `decorator:delete`, les cases apparaissent et
+// photo », « Modifier », puis « Supprimer » en dernier) ; avec `decorator:read`, la colonne « Réalisations » ouvre la
+// fiche « affiche de film » de ses images ; avec `decorator:delete`, les cases apparaissent et
 // cocher des lignes ouvre la barre d'actions groupées. Le menu et la barre ouvrent les mêmes fenêtres ; le panneau n'a
 // pas de pied d'actions (il garde la pastille « Changer la photo »).
 export function DecoratorsPageClient({

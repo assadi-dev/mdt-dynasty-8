@@ -18,5 +18,10 @@ export async function getDecoratorAbilities(): Promise<DecoratorAbilities> {
       "decorator:update-photo"
     ),
     canDelete: RolesServicesImpl.hasPermission(granted, "decorator:delete"),
+    canViewWorks: RolesServicesImpl.hasPermission(granted, "decorator:read"),
+    canUpdateWorks: RolesServicesImpl.hasPermission(
+      granted,
+      "decorator:update-works"
+    ),
   }
 }

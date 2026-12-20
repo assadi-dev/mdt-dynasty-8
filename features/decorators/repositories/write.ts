@@ -1,7 +1,7 @@
-import { and, eq, inArray, isNull, type SQL } from "drizzle-orm"
+import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm"
 
 import { db } from "@/db"
-import { decorators } from "@/db/schemas"
+import { decoratorWorks, decorators } from "@/db/schemas"
 
 import type { IDecoratorsWriteRepository } from "../entities/repository"
 
@@ -40,6 +40,33 @@ export const DecoratorsWriteRepositoriesImpl: IDecoratorsWriteRepository = {
       .where(and(eq(decorators.id, id), notDeleted))
       .returning({ id: decorators.id })
     return rows.length > 0
+  },
+
+  async setWorks(decoratorId, mediaIds) {
+    if (mediaIds.length === 0) return
+    // Une seule requête : un média déjà rattaché à ce décorateur change de rang (`media_id` unique), un
+    // nouveau est inséré. `setWhere` : une ligne d'un autre décorateur n'est pas touchée.
+    await db
+      .insert(decoratorWorks)
+      .values(
+        mediaIds.map((mediaId, index) => ({
+          decoratorId,
+          mediaId,
+          position: index + 1,
+        }))
+      )
+      .onConflictDoUpdate({
+        target: decoratorWorks.mediaId,
+        set: { position: sql`excluded.position`, updatedAt: new Date() },
+        setWhere: eq(decoratorWorks.decoratorId, decoratorId),
+      })
+  },
+
+  async deleteWorks(mediaIds) {
+    if (mediaIds.length === 0) return
+    await db
+      .delete(decoratorWorks)
+      .where(inArray(decoratorWorks.mediaId, mediaIds))
   },
 
   async delete(id) {

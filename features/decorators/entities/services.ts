@@ -3,6 +3,7 @@ import type { Paginated } from "@/core/params"
 import type {
   CreateDecoratorDto,
   Decorator,
+  DecoratorWork,
   DeleteManyDecoratorsDto,
   DeleteManyDecoratorsResult,
   ListCatalogDecoratorsDto,
@@ -10,6 +11,7 @@ import type {
   PublicDecorator,
   PublicDecoratorCollection,
   PublicDecoratorDetail,
+  ReplaceDecoratorWorksDto,
   UpdateDecoratorDto,
   UpdateDecoratorPhotoDto,
 } from "../dto/schema"
@@ -48,7 +50,20 @@ export type DecoratorsServices = {
   // `decorator:update-photo`. Pose un média déjà envoyé (`photoId`, une image) ou retire la photo (`null`) ;
   // l'ancienne photo est supprimée du stockage. Lève NotFound.
   updatePhoto(id: string, dto: UpdateDecoratorPhotoDto): Promise<Decorator>
-  // `decorator:delete`. Suppression douce. Lève NotFound.
+  // `decorator:read`. Les réalisations du décorateur, dans l'ordre. Lève NotFound.
+  listWorks(id: string): Promise<DecoratorWork[]>
+  // `decorator:update-works`. La liste **entière** voulue, dans l'ordre : les images ajoutées (des médias déjà
+  // envoyés dans `photos/decorators/works/`, des images de 2 Mo au plus, à personne d'autre), celles retirées
+  // — **effacées définitivement** du stockage — et le nouvel ordre. Lève NotFound (décorateur ou média inconnu),
+  // BadRequest (média refusé), Conflict (déjà la réalisation d'un autre), BadGateway (le stockage n'a pas tout
+  // effacé : les images restantes sont gardées, l'action se rejoue).
+  replaceWorks(
+    id: string,
+    dto: ReplaceDecoratorWorksDto
+  ): Promise<DecoratorWork[]>
+  // `decorator:delete`. Suppression douce du décorateur ; ses réalisations, elles, sont d'abord **effacées
+  // définitivement** du stockage. Lève NotFound, ou BadGateway si une image n'a pas pu être effacée (le décorateur
+  // est gardé, l'action se rejoue).
   delete(id: string): Promise<void>
   // `decorator:delete`. Suppression douce de plusieurs décorateurs, résultat décorateur par décorateur : un
   // identifiant inconnu ou déjà supprimé est en `fail` avec sa raison, sans faire échouer les autres. Ne lève

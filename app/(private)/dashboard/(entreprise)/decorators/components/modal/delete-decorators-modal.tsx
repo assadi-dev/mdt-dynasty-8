@@ -1,5 +1,7 @@
 "use client"
 
+import { TriangleAlertIcon } from "lucide-react"
+
 import { ConfirmModalContent } from "@/components/shared/Modals/confirm-modal-content"
 import { DECORATOR } from "@/constants/decorator"
 import type { Decorator } from "@/features/decorators/dto/schema"
@@ -19,12 +21,13 @@ export function DeleteDecoratorsModal({
   decorators,
   onDeleted,
 }: {
-  decorators: Pick<Decorator, "id" | "firstName" | "lastName">[]
+  decorators: Pick<Decorator, "id" | "firstName" | "lastName" | "worksCount">[]
   onDeleted?: () => void
 }) {
   const { remove, removeMany } = useDecoratorMutation()
   const listed = decorators.slice(0, LISTED_NAMES)
   const hidden = decorators.length - listed.length
+  const works = decorators.reduce((sum, { worksCount }) => sum + worksCount, 0)
 
   async function confirm() {
     if (decorators.length === 1) await remove.mutateAsync(decorators[0].id)
@@ -55,6 +58,14 @@ export function DeleteDecoratorsModal({
           </li>
         ) : null}
       </ul>
+      {works > 0 ? (
+        <p className="flex gap-2.5 rounded-md border border-danger-text/45 p-3 text-[12.5px] leading-[1.45] font-semibold text-danger-text">
+          <TriangleAlertIcon aria-hidden="true" className="size-4 shrink-0" />
+          {decorators.length > 1
+            ? DECORATOR.dialog.manyWorksErased(works)
+            : DECORATOR.dialog.worksErased(works)}
+        </p>
+      ) : null}
     </ConfirmModalContent>
   )
 }

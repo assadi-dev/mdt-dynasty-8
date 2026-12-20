@@ -147,7 +147,7 @@ export function PhotoGrid({
         </h3>
         <p
           className={cn(
-            "flex gap-2.5 text-[11.5px] text-muted-foreground",
+            "flex flex-wrap gap-x-2.5 text-[11.5px] text-muted-foreground",
             classNames?.meta
           )}
         >

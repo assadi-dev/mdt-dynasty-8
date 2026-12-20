@@ -1,12 +1,20 @@
 import type { z } from "zod"
 
 import { creationDates } from "@/core/dates"
-import { BadRequest, NotFound } from "@/core/http/http-errors"
+import {
+  BadGateway,
+  BadRequest,
+  Conflict,
+  NotFound,
+} from "@/core/http/http-errors"
 import { toPaginated } from "@/core/params"
+import { S3_STORAGE_PREFIXES } from "@/core/storage"
 import { AccountsServicesImpl } from "@/features/accounts/services"
 import type { RecordAuditDto } from "@/features/audit/dto/schema"
 import { AuditServicesImpl } from "@/features/audit/services"
+import { DELETE_MANY_MEDIAS_MAX } from "@/features/medias/dto/schema"
 import { MediasServicesImpl } from "@/features/medias/services"
+import { StorageServicesImpl } from "@/features/storage/services"
 import { auditCreatedAt } from "@/lib/audit-created-at"
 import { auditSafely } from "@/lib/audit-safely"
 import { ValidationError } from "@/lib/errors"
@@ -14,21 +22,39 @@ import { toFullName } from "@/lib/full-name"
 import { toMediaUrl } from "@/lib/media-url"
 
 import {
+  DECORATOR_WORK_MAX_SIZE,
   PUBLIC_DECORATORS_MAX,
   type Decorator,
+  type DecoratorWork,
   type DeleteManyDecoratorsResult,
   type PublicDecorator,
   type PublicDecoratorDetail,
   type UpdateDecoratorDto,
 } from "./dto/schema"
 import { decoratorsValidator } from "./dto/validator"
-import type { DecoratorRow, DecoratorsSqlUpdate } from "./entities/repository"
+import type {
+  DecoratorRow,
+  DecoratorsSqlUpdate,
+  DecoratorWorkRow,
+} from "./entities/repository"
 import type { DecoratorsServices } from "./entities/services"
 import { DecoratorsReadRepositoriesImpl as read } from "./repositories/read"
 import { DecoratorsWriteRepositoriesImpl as write } from "./repositories/write"
 
 const DECORATOR_NOT_FOUND = "Décorateur introuvable."
 const NOT_AN_IMAGE = "La photo doit être une image."
+const WORK_REFUSED = "Ce fichier ne peut pas être une réalisation."
+const WORK_TOO_LARGE = `Une réalisation pèse ${DECORATOR_WORK_MAX_SIZE / (1024 * 1024)} Mo au plus.`
+const WORK_TAKEN = "Cette image est déjà la réalisation d'un autre décorateur."
+const WORKS_NOT_ERASED =
+  "Certaines images n'ont pas pu être effacées : réessayez."
+// Un décorateur dont une réalisation reste dans le stockage n'est pas supprimé.
+const DECORATOR_NOT_DELETED =
+  "Ses réalisations n'ont pas pu être effacées : réessayez."
+
+// Le dossier des réalisations. Seul un fichier qui y a été envoyé peut en devenir une : retirer une réalisation
+// **détruit** son fichier, on ne doit donc pas pouvoir y rattacher le document d'un client ou la photo d'un bien.
+const WORKS_KEY_PREFIX = `${S3_STORAGE_PREFIXES.decoratorWorks}/`
 
 function unwrap<T>(result: z.ZodSafeParseResult<T>) {
   if (!result.success) throw new ValidationError(result.error)
@@ -37,7 +63,11 @@ function unwrap<T>(result: z.ZodSafeParseResult<T>) {
 
 // L'adresse de la photo est `/api/v1/media?key=` : stable, sans calcul, lisible sans compte pour la photo d'un
 // décorateur (`isPublicPhoto`).
-function decoratorFactory({ decorator, photoKey }: DecoratorRow): Decorator {
+function decoratorFactory({
+  decorator,
+  photoKey,
+  worksCount,
+}: DecoratorRow): Decorator {
   return {
     id: decorator.id,
     firstName: decorator.firstName,
@@ -49,6 +79,7 @@ function decoratorFactory({ decorator, photoKey }: DecoratorRow): Decorator {
     decorationType: decorator.decorationType ?? "",
     photoId: photoKey ? decorator.photoId : null,
     photoUrl: photoKey ? toMediaUrl(photoKey) : null,
+    worksCount,
     createdAt: decorator.createdAt,
     updatedAt: decorator.updatedAt,
   }
@@ -106,15 +137,21 @@ function updateFactory(dto: UpdateDecoratorDto): DecoratorsSqlUpdate {
 
 // Un id absent des décorateurs supprimés n'existe pas ou l'est déjà. Les deux listes gardent l'ordre de la
 // demande.
+// `blocked` : les décorateurs gardés parce qu'une réalisation n'a pas pu être effacée ; les autres refus sont des
+// décorateurs inconnus ou déjà supprimés.
 function deleteManyResultFactory(
   ids: string[],
-  deleted: Set<string>
+  deleted: Set<string>,
+  blocked: Set<string>
 ): DeleteManyDecoratorsResult {
   return {
     success: ids.filter((id) => deleted.has(id)),
     fail: ids
       .filter((id) => !deleted.has(id))
-      .map((id) => ({ id, reason: DECORATOR_NOT_FOUND })),
+      .map((id) => ({
+        id,
+        reason: blocked.has(id) ? DECORATOR_NOT_DELETED : DECORATOR_NOT_FOUND,
+      })),
   }
 }
 
@@ -140,6 +177,66 @@ async function discardPhoto(mediaId: string) {
   } catch {
     // Voir le commentaire de la fonction : le nettoyage est au mieux.
   }
+}
+
+// Les réalisations qui se voient (un média supprimé ailleurs n'est plus montré), aux rangs 1..n.
+function worksFactory(rows: DecoratorWorkRow[]): DecoratorWork[] {
+  return rows
+    .filter((row) => !row.deleted)
+    .map((row, index) => ({
+      id: row.mediaId,
+      name: row.name,
+      position: index + 1,
+      url: toMediaUrl(row.key),
+    }))
+}
+
+// Une image ajoutée aux réalisations : un média existant (NotFound sinon), envoyé dans leur dossier, qui est une
+// image et ne pèse pas trop (la limite de l'écran n'oblige pas le serveur).
+async function assertWork(mediaId: string) {
+  const media = await MediasServicesImpl.getById(mediaId)
+  if (
+    !media.key.startsWith(WORKS_KEY_PREFIX) ||
+    !media.mimetype.startsWith("image/")
+  ) {
+    throw new BadRequest(WORK_REFUSED)
+  }
+  if (media.size > DECORATOR_WORK_MAX_SIZE) {
+    throw new BadRequest(WORK_TOO_LARGE)
+  }
+}
+
+// Les lignes `medias` des fichiers effacés, par lots (une suppression multiple de décorateurs en compte des
+// milliers). Au mieux : le fichier n'existe plus, une ligne restée là ne fait pas échouer l'effacement.
+async function deleteWorkMedias(keys: string[]) {
+  for (let start = 0; start < keys.length; start += DELETE_MANY_MEDIAS_MAX) {
+    try {
+      await MediasServicesImpl.deleteManyByKeys({
+        keys: keys.slice(start, start + DELETE_MANY_MEDIAS_MAX),
+      })
+    } catch (error) {
+      console.error("decorator works: medias rows not deleted", error)
+    }
+  }
+}
+
+// Efface définitivement des réalisations : **le fichier d'abord**, puis la ligne de liaison et celle du média. Un
+// fichier que le stockage garde conserve ses lignes (l'action se rejoue ; retirer un fichier déjà absent réussit).
+// Rend les réalisations qui n'ont pas pu être effacées.
+async function discardWorks(rows: DecoratorWorkRow[]) {
+  if (rows.length === 0) return []
+  const { success } = await StorageServicesImpl.removeMany(
+    rows.map((row) => row.key)
+  )
+  const removed = new Set(success)
+  const erased = rows.filter((row) => removed.has(row.key))
+  if (erased.length > 0) {
+    await write.deleteWorks(erased.map((row) => row.mediaId))
+    await deleteWorkMedias(
+      erased.filter((row) => !row.deleted).map((row) => row.key)
+    )
+  }
+  return rows.filter((row) => !removed.has(row.key))
 }
 
 // ---- Journal d'audit des décorateurs (`decisions/historique-des-actions.md`, catégorie « agence ») --------------------------------
@@ -220,8 +317,29 @@ function decoratorEventFactory(
 const authorOf = (user: { employeeId?: string | null }) =>
   user.employeeId ?? null
 
-// Les décorateurs que l'on va supprimer, lus **avant** (ensuite ils ne se lisent plus), avec leur instantané (photo comprise).
-async function readDeletionForAudit(ids: string[]) {
+// Le champ « Réalisations » d'un décorateur, de `before` à `after` : `null` si rien n'est entré ni sorti (un simple
+// réordonnancement n'écrit rien).
+function worksUpdatedEvent(
+  authorId: string | null,
+  decorator: DecoratorRow["decorator"],
+  before: DecoratorWorkRow[],
+  after: DecoratorWorkRow[]
+) {
+  const changes = AuditServicesImpl.changes(
+    "decorator",
+    { works: worksFactory(before) },
+    { works: worksFactory(after) }
+  )
+  return changes.length === 0
+    ? null
+    : decoratorEventFactory(authorId, "decorator.updated", decorator, {
+        changes,
+      })
+}
+
+// Les décorateurs que l'on va supprimer, lus **avant** (ensuite ils ne se lisent plus), avec leur instantané (photo et
+// noms des réalisations compris).
+async function readDeletionForAudit(ids: string[], works: DecoratorWorkRow[]) {
   return auditSafely(async () => {
     const rows = await read.findByIds(ids)
     const entries = await Promise.all(
@@ -229,7 +347,15 @@ async function readDeletionForAudit(ids: string[]) {
         async ({ decorator }) =>
           [
             decorator.id,
-            { decorator, source: await auditSourceFactory(decorator) },
+            {
+              decorator,
+              source: {
+                ...(await auditSourceFactory(decorator)),
+                works: worksFactory(
+                  works.filter((work) => work.decoratorId === decorator.id)
+                ),
+              },
+            },
           ] as const
       )
     )
@@ -391,11 +517,69 @@ export const DecoratorsServicesImpl: DecoratorsServices = {
     return loadDecorator(decoratorId)
   },
 
+  async listWorks(id) {
+    await AccountsServicesImpl.requirePermission("decorator:read")
+    const decoratorId = unwrap(decoratorsValidator.validateId(id))
+    if (!(await read.findById(decoratorId))) {
+      throw new NotFound(DECORATOR_NOT_FOUND)
+    }
+    return worksFactory(await read.findWorks([decoratorId]))
+  },
+
+  async replaceWorks(id, dto) {
+    const user = await AccountsServicesImpl.requirePermission(
+      "decorator:update-works"
+    )
+    const decoratorId = unwrap(decoratorsValidator.validateId(id))
+    const { mediaIds } = unwrap(decoratorsValidator.validateReplaceWorks(dto))
+    const current = await read.findById(decoratorId)
+    if (!current) throw new NotFound(DECORATOR_NOT_FOUND)
+
+    // Tout est vérifié avant la première destruction : une image refusée ne doit rien avoir effacé.
+    const existing = await read.findWorks([decoratorId])
+    const known = new Set(existing.map((work) => work.mediaId))
+    const added = mediaIds.filter((mediaId) => !known.has(mediaId))
+    for (const mediaId of added) await assertWork(mediaId)
+    if ((await read.findUsedWorkMediaIds(added)).length > 0) {
+      throw new Conflict(WORK_TAKEN)
+    }
+
+    const wanted = new Set(mediaIds)
+    const kept = await discardWorks(
+      existing.filter((work) => !wanted.has(work.mediaId))
+    )
+    // Un effacement incomplet n'ajoute ni ne réordonne rien.
+    if (kept.length === 0) await write.setWorks(decoratorId, mediaIds)
+    const remaining = await read.findWorks([decoratorId])
+    // Écrit même après un effacement incomplet : ce qui est détruit doit être tracé.
+    const event = await auditSafely(() =>
+      worksUpdatedEvent(authorOf(user), current.decorator, existing, remaining)
+    )
+    if (event) await AuditServicesImpl.record(event)
+    if (kept.length > 0) throw new BadGateway(WORKS_NOT_ERASED)
+    return worksFactory(remaining)
+  },
+
   async delete(id) {
     const user =
       await AccountsServicesImpl.requirePermission("decorator:delete")
     const decoratorId = unwrap(decoratorsValidator.validateId(id))
-    const before = await readDeletionForAudit([decoratorId])
+    const works = await read.findWorks([decoratorId])
+    const before = await readDeletionForAudit([decoratorId], works)
+
+    // Les fichiers d'abord : tant qu'une réalisation reste dans le stockage, le décorateur reste.
+    const kept = await discardWorks(works)
+    if (kept.length > 0) {
+      const event = await auditSafely(() => {
+        const entry = before?.get(decoratorId)
+        return entry
+          ? worksUpdatedEvent(authorOf(user), entry.decorator, works, kept)
+          : null
+      })
+      if (event) await AuditServicesImpl.record(event)
+      throw new BadGateway(DECORATOR_NOT_DELETED)
+    }
+
     if (!(await write.delete(decoratorId))) {
       throw new NotFound(DECORATOR_NOT_FOUND)
     }
@@ -410,8 +594,17 @@ export const DecoratorsServicesImpl: DecoratorsServices = {
     const user =
       await AccountsServicesImpl.requirePermission("decorator:delete")
     const { ids } = unwrap(decoratorsValidator.validateDeleteMany(dto))
-    const before = await readDeletionForAudit(ids)
-    const deleted = new Set(await write.deleteMany(ids))
+    const works = await read.findWorks(ids)
+    const before = await readDeletionForAudit(ids, works)
+
+    // Un seul effacement pour toute la demande ; ceux dont un fichier reste ne sont pas supprimés.
+    const kept = await discardWorks(works)
+    const blocked = new Set(kept.map((work) => work.decoratorId))
+    const removable = ids.filter((id) => !blocked.has(id))
+    const deleted = new Set(
+      removable.length > 0 ? await write.deleteMany(removable) : []
+    )
+
     // Une ligne par décorateur réellement supprimé, en un lot (`batchId`), dans l'ordre de la demande.
     const events = await auditSafely(() =>
       ids.flatMap((id) => {
@@ -422,7 +615,24 @@ export const DecoratorsServicesImpl: DecoratorsServices = {
       })
     )
     if (events?.length) await AuditServicesImpl.recordMany(events)
-    return deleteManyResultFactory(ids, deleted)
+
+    // Un décorateur gardé a pu perdre une partie de ses images : ce qui est détruit doit être tracé.
+    for (const id of ids.filter((id) => blocked.has(id))) {
+      const event = await auditSafely(() => {
+        const entry = before?.get(id)
+        const own = (work: DecoratorWorkRow) => work.decoratorId === id
+        return entry
+          ? worksUpdatedEvent(
+              authorOf(user),
+              entry.decorator,
+              works.filter(own),
+              kept.filter(own)
+            )
+          : null
+      })
+      if (event) await AuditServicesImpl.record(event)
+    }
+    return deleteManyResultFactory(ids, deleted, blocked)
   },
 
   async isPublicPhoto(mediaId) {

@@ -588,6 +588,7 @@ export const AUDIT_FIELDS: Record<
     averageCreationTime: { label: "Temps de création moyen", nature: "text" },
     decorationType: { label: "Type de décoration", nature: "text" },
     photoId: { label: "Photo", nature: "list" },
+    works: { label: "Réalisations", nature: "list" },
   },
   // Une marge : son nom, son pourcentage, son sens (le prix augmente ou baisse), ce qu'elle commercialise et son secteur (facultatif :
   // une référence figée `{ id, label }`, le nom du secteur).

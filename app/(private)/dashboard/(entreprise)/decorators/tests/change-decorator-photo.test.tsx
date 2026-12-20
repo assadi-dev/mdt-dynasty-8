@@ -64,6 +64,7 @@ const WITH_PHOTO: Decorator = {
   decorationType: "",
   photoId: "media-1",
   photoUrl: "/api/v1/media?key=photos/decorators/1.jpg",
+  worksCount: 0,
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T10:00:00Z"),
 }
@@ -71,6 +72,7 @@ const WITHOUT_PHOTO: Decorator = {
   ...WITH_PHOTO,
   photoId: null,
   photoUrl: null,
+  worksCount: 0,
 }
 
 function renderForm(decorator: Decorator) {
