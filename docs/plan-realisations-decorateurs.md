@@ -1,6 +1,7 @@
 # Plan — Réalisations des décorateurs
 
-**Statut : aperçu validé le 20/12/2026**, en attente du lot de départ. Aucun code ni migration pour l'instant.
+**Statut : aperçu validé le 20/12/2026 ; lot A fait le 20/12/2026** (migration `0039`, appliquée à la base locale).
+Restent les lots B à F. **Tant que B n'est pas fait, supprimer un décorateur laisse ses réalisations dans le bucket.**
 
 ## 1. Ce qu'on livre
 

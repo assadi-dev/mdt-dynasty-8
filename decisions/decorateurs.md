@@ -249,8 +249,28 @@ recherche de la page la fait défiler à l'écran.
 Restant, hors mouvement : la 1ʳᵉ photo, au-dessus de la ligne de flottaison, est l'élément LCP et charge en différé
 (avertissement de Next en dev, aussi sur `/properties`).
 
+## Réalisations (20/12/2026)
+
+Les images des chantiers d'un décorateur. Plan et lots : `docs/plan-realisations-decorateurs.md`. Le **lot A** (table et
+métier) est fait ; ni route, ni écran, ni effacement à la suppression du décorateur pour l'instant.
+
+- **Table `decorator_works`** (migration `0039`) : liaison ordonnée vers `medias`, `media_id` unique, **sans
+  `deletedAt`** : retirer une réalisation l'efface du stockage, sans restauration (demandé ainsi).
+- **Dans `features/decorators/`**, pas dans une feature à part : même ressource de droits, même journal, et la
+  suppression d'un décorateur en aura besoin sans cycle d'imports.
+- **Une seule écriture, la liste entière** : `replaceWorks(id, { mediaIds })` (`decorator:update-works`) ajoute,
+  retire et réordonne. 30 images au plus, 800 Ko chacune. Lecture : `listWorks` (`decorator:read`), adresses qui
+  exigent une session (ces images ne sont pas publiques).
+- **Un fichier ne devient réalisation que s'il a été envoyé dans `photos/decorators/works/`** : retirer détruit le
+  fichier, on ne doit pas pouvoir y rattacher le document d'un client. Tout est vérifié avant le premier effacement.
+- **Effacement : le fichier, puis la liaison, puis la ligne `medias`** (douce). Si le stockage garde un fichier, sa
+  ligne reste, rien n'est ajouté ni réordonné, et l'appel lève `BadGateway` : il se rejoue.
+- **`worksCount`** dans `Decorator` (sous-requête ; donc public comme `collections`), absent des projections publiques.
+- **Journal** : `decorator.updated`, champ « Réalisations » (ajoutées, retirées). Un réordonnancement n'écrit rien.
+
 ## À faire
 
+- Réalisations, lot B : `delete` / `deleteMany` effacent d'abord les fichiers. Puis routes, écran (lots C à F).
 - Brancher le recadrage sur la page Employés et « Mon profil » (`recadrage-photo.md`).
 - Comparer `/decorators` à sa trame quand le MCP pencil reviendra.
-- `pnpm db:migrate` pour créer la table en local.
+- `pnpm db:migrate` pour créer les tables (`decorators`, `decorator_works`).
