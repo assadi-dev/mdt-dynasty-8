@@ -12,9 +12,12 @@ import { toast } from "@/lib/toaster"
 import { DecoratorForm } from "../components/form/decorator-form"
 import {
   createDecoratorApi,
+  fetchDecoratorWorksApi,
+  replaceDecoratorWorksApi,
   updateDecoratorApi,
   updateDecoratorPhotoApi,
   uploadDecoratorPhotoApi,
+  uploadDecoratorWorksApi,
 } from "../services/decorators.api"
 
 vi.mock("../services/decorators.api", () => ({
@@ -22,6 +25,9 @@ vi.mock("../services/decorators.api", () => ({
   updateDecoratorApi: vi.fn(),
   updateDecoratorPhotoApi: vi.fn(),
   uploadDecoratorPhotoApi: vi.fn(),
+  fetchDecoratorWorksApi: vi.fn(),
+  replaceDecoratorWorksApi: vi.fn(),
+  uploadDecoratorWorksApi: vi.fn(),
   removeDecoratorApi: vi.fn(),
   removeDecoratorsApi: vi.fn(),
 }))
@@ -35,6 +41,19 @@ const cropperApi = vi.hoisted(() => ({
   zoomImage: vi.fn(),
   reset: vi.fn(),
   getCanvas: vi.fn(),
+  getState: vi.fn(),
+  setState: vi.fn(),
+}))
+// Swapy lit les positions de la page, absentes de jsdom.
+vi.mock("swapy", () => ({
+  createSwapy: () => ({
+    onSwapStart: vi.fn(),
+    onSwap: vi.fn(),
+    onSwapEnd: vi.fn(),
+    enable: vi.fn(),
+    update: vi.fn(),
+    destroy: vi.fn(),
+  }),
 }))
 vi.mock("react-advanced-cropper/dist/style.css", () => ({}))
 vi.mock("react-advanced-cropper", () => ({
@@ -73,14 +92,16 @@ const ROSE: Decorator = {
 }
 const NO_PHOTO: Decorator = { ...ROSE, photoId: null, photoUrl: null }
 
-const ALL = { canUpdate: true, canUpdatePhoto: true }
+// Sans `decorator:update-works`, le formulaire a trois étapes ; avec, quatre (voir « les réalisations »).
+const ALL = { canUpdate: true, canUpdatePhoto: true, canUpdateWorks: false }
+const WITH_WORKS = { ...ALL, canUpdateWorks: true }
 
 function renderForm({
   decorator,
   abilities = ALL,
 }: {
   decorator?: Decorator
-  abilities?: { canUpdate: boolean; canUpdatePhoto: boolean }
+  abilities?: typeof ALL
 } = {}) {
   const onSuccess = vi.fn()
   const queryClient = new QueryClient({
@@ -103,7 +124,8 @@ const field = (label: string) => screen.getByLabelText(new RegExp(`^${label}`))
 const type = (label: string, value: string) =>
   fireEvent.change(field(label), { target: { value } })
 const button = (name: string) => screen.getByRole("button", { name })
-const pastille = (index: 0 | 1 | 2) => button(DECORATOR.form.steps.names[index])
+const pastille = (index: 0 | 1 | 2 | 3) =>
+  button(DECORATOR.form.steps.names[index])
 
 let counter = 0
 beforeEach(() => {
@@ -479,7 +501,7 @@ describe("modification", () => {
   test("sans `decorator:update`, les champs sont en lecture seule", () => {
     renderForm({
       decorator: ROSE,
-      abilities: { canUpdate: false, canUpdatePhoto: true },
+      abilities: { ...ALL, canUpdate: false, canUpdatePhoto: true },
     })
 
     expect(field("Nom")).toBeDisabled()
@@ -491,7 +513,7 @@ describe("modification", () => {
   test("sans `decorator:update-photo`, l'étape photo est en lecture seule : pas de « Parcourir » actif, pas de retrait", async () => {
     renderForm({
       decorator: ROSE,
-      abilities: { canUpdate: true, canUpdatePhoto: false },
+      abilities: { ...ALL, canUpdate: true, canUpdatePhoto: false },
     })
     fireEvent.click(pastille(2))
 
@@ -519,5 +541,202 @@ describe("modification", () => {
     ).toBeInTheDocument()
     expect(pastille(0)).toHaveAttribute("aria-current", "step")
     expect(update).not.toHaveBeenCalled()
+  })
+})
+
+describe("la 4ᵉ étape : les réalisations (`decorator:update-works`)", () => {
+  const fetchWorks = vi.mocked(fetchDecoratorWorksApi)
+  const uploadWorks = vi.mocked(uploadDecoratorWorksApi)
+  const replaceWorks = vi.mocked(replaceDecoratorWorksApi)
+  const { manage } = DECORATOR.works
+
+  const images = () =>
+    screen.queryAllByRole("group", { name: /^Image \d+ sur/ })
+  const addImages = async (...names: string[]) => {
+    fireEvent.change(fileInput(), {
+      target: {
+        files: names.map(
+          (name) => new File([name], name, { type: "image/png" })
+        ),
+      },
+    })
+    await waitFor(() => expect(images().length).toBeGreaterThan(0), {
+      timeout: INTAKE_TIMEOUT,
+    })
+  }
+  const next = () => fireEvent.click(button(DECORATOR.button.next))
+  const onStep = (title: string) =>
+    screen.findByRole("heading", { level: 3, name: title })
+
+  async function toWorksStep() {
+    await fillIdentity()
+    next()
+    await onStep(DECORATOR.form.photo.title)
+    next()
+    await onStep(DECORATOR.form.works.title)
+  }
+
+  beforeEach(() => {
+    create.mockResolvedValue(NO_PHOTO)
+    uploadWorks.mockImplementation(async (works) =>
+      works.map((_work, index) => ({ ok: true, mediaId: `media-${index}` }))
+    )
+    replaceWorks.mockResolvedValue([])
+  })
+
+  test("sans le droit, le formulaire garde trois étapes et rien n'est lu", () => {
+    renderForm({ decorator: ROSE })
+
+    expect(
+      screen.queryByRole("button", { name: DECORATOR.form.steps.names[3] })
+    ).not.toBeInTheDocument()
+    expect(fetchWorks).not.toHaveBeenCalled()
+  })
+
+  test("ajout : après la photo, le dépôt des images ; on peut finir sans", async () => {
+    const { onSuccess } = renderForm({ abilities: WITH_WORKS })
+    await toWorksStep()
+
+    expect(screen.getByText(manage.photos.dropTitle)).toBeInTheDocument()
+    fireEvent.click(button(DECORATOR.button.submitCreate))
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(uploadWorks).not.toHaveBeenCalled()
+    expect(replaceWorks).not.toHaveBeenCalled()
+  })
+
+  test("ajout avec images : envoyées avant la création, puis posées sur la fiche créée", async () => {
+    const { onSuccess } = renderForm({ abilities: WITH_WORKS })
+    await toWorksStep()
+    await addImages("salon.png", "cuisine.png")
+    fireEvent.click(button(DECORATOR.button.submitCreate))
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(uploadWorks.mock.invocationCallOrder[0]).toBeLessThan(
+      create.mock.invocationCallOrder[0]
+    )
+    expect(replaceWorks).toHaveBeenCalledWith("d1", {
+      mediaIds: ["media-0", "media-1"],
+    })
+    expect(toast.success).toHaveBeenCalledWith({
+      title: DECORATOR.success.create,
+    })
+  })
+
+  test("une image refusée : rien n'est créé, la fenêtre reste ouverte avec la saisie", async () => {
+    uploadWorks.mockResolvedValue([{ ok: false, reason: "Image trop lourde." }])
+    const { onSuccess } = renderForm({ abilities: WITH_WORKS })
+    await toWorksStep()
+    await addImages("salon.png")
+    fireEvent.click(button(DECORATOR.button.submitCreate))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Image trop lourde."
+    )
+    expect(create).not.toHaveBeenCalled()
+    expect(onSuccess).not.toHaveBeenCalled()
+    expect(images()).toHaveLength(1)
+  })
+
+  test("la liste seule échoue : le décorateur est créé une fois, un avertissement, la fenêtre se ferme", async () => {
+    replaceWorks.mockRejectedValue(new Conflict("Stockage indisponible."))
+    const { onSuccess } = renderForm({ abilities: WITH_WORKS })
+    await toWorksStep()
+    await addImages("salon.png")
+    fireEvent.click(button(DECORATOR.button.submitCreate))
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(create).toHaveBeenCalledTimes(1)
+    expect(toast.warning).toHaveBeenCalledWith({
+      title: DECORATOR.partial.create,
+      description: "Stockage indisponible.",
+    })
+  })
+
+  test("la photo choisie à l'étape 3 est recadrée en la quittant, puis envoyée avec la création", async () => {
+    upload.mockResolvedValue({ id: "media-photo" })
+    const { onSuccess } = renderForm({ abilities: WITH_WORKS })
+    await fillIdentity()
+    next()
+    await onStep(DECORATOR.form.photo.title)
+    await choosePhoto("portrait.png")
+    croppedBlob()
+    next()
+    await onStep(DECORATOR.form.works.title)
+    // La recadreuse a disparu avec son étape : rien à recadrer à l'envoi.
+    cropperApi.getCanvas.mockReturnValue(null)
+    fireEvent.click(button(DECORATOR.button.submitCreate))
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(upload.mock.calls[0][0]).toMatchObject({ name: "portrait.jpg" })
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ photoId: "media-photo" })
+    )
+  })
+
+  test("un recadrage qui échoue en quittant l'étape photo : on y reste, le message s'affiche", async () => {
+    renderForm({ abilities: WITH_WORKS })
+    await fillIdentity()
+    next()
+    await onStep(DECORATOR.form.photo.title)
+    await choosePhoto()
+    cropperApi.getCanvas.mockReturnValue(null)
+    next()
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      PHOTO_CROPPER.error.crop
+    )
+    expect(
+      screen.queryByRole("heading", { name: DECORATOR.form.works.title })
+    ).not.toBeInTheDocument()
+  })
+
+  test("modification : la liste enregistrée est chargée ; une image ajoutée part, la fiche n'est pas réécrite", async () => {
+    fetchWorks.mockResolvedValue([
+      { id: "m1", name: "1.jpg", position: 1, url: "/api/v1/media?key=1.jpg" },
+    ])
+    const { onSuccess } = renderForm({
+      decorator: NO_PHOTO,
+      abilities: WITH_WORKS,
+    })
+    fireEvent.click(pastille(3))
+    await waitFor(() => expect(images()).toHaveLength(1))
+    await addImages("2.png")
+    await waitFor(() => expect(images()).toHaveLength(2))
+    fireEvent.click(button(DECORATOR.button.submitUpdate))
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(update).not.toHaveBeenCalled()
+    expect(updatePhoto).not.toHaveBeenCalled()
+    expect(replaceWorks).toHaveBeenCalledWith("d1", {
+      mediaIds: ["m1", "media-0"],
+    })
+  })
+
+  test("modification sans toucher aux images : aucune écriture", async () => {
+    fetchWorks.mockResolvedValue([])
+    const { onSuccess } = renderForm({
+      decorator: NO_PHOTO,
+      abilities: WITH_WORKS,
+    })
+    fireEvent.click(pastille(3))
+    await screen.findByText(manage.photos.dropTitle)
+    fireEvent.click(button(DECORATOR.button.submitUpdate))
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+    expect(replaceWorks).not.toHaveBeenCalled()
+  })
+
+  test("une lecture en échec : « Réessayer », et pas de dépôt qui écraserait la liste", async () => {
+    fetchWorks.mockRejectedValueOnce(new Error("réseau")).mockResolvedValue([])
+    renderForm({ decorator: NO_PHOTO, abilities: WITH_WORKS })
+    fireEvent.click(pastille(3))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      DECORATOR.works.error
+    )
+    expect(screen.queryByText(manage.photos.dropTitle)).not.toBeInTheDocument()
+    fireEvent.click(button(DECORATOR.works.retry))
+    expect(await screen.findByText(manage.photos.dropTitle)).toBeInTheDocument()
   })
 })

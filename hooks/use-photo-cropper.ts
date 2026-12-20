@@ -1,7 +1,11 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import type { CropperPreviewRef, CropperRef } from "react-advanced-cropper"
+import type {
+  CropperPreviewRef,
+  CropperRef,
+  CropperState,
+} from "react-advanced-cropper"
 
 import { PHOTO_CROPPER } from "@/constants/photo-cropper"
 import {
@@ -48,6 +52,8 @@ export const toMegabytes = (bytes: number) =>
 //  - `rotate`, `zoomIn`, `zoomOut` et `reset` agissent sur le recadrage ;
 //  - `crop()` rend la photo recadrée, prête à envoyer (`File`), ou `null` s'il n'y a rien à recadrer ou que le
 //    recadrage a échoué (`error` le dit) ;
+//  - `keep()` est `crop()` pour un écran qui quitte le recadrage avant l'envoi : le cadrage est retenu et revient
+//    quand le recadrage se remonte (`restore`, appelé par `PhotoCropperEditor` quand l'image est prête) ;
 //  - `clear()` retire la photo choisie, `clearError()` n'efface que le dernier refus.
 // L'adresse `blob:` du fichier est libérée quand la photo change ou que l'écran se ferme.
 export function usePhotoCropper({
@@ -63,6 +69,8 @@ export function usePhotoCropper({
   const previewRef = useRef<CropperPreviewRef>(null)
   const [source, setSource] = useState<PhotoSource | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Le cadrage retenu par `keep()`, pour cette photo.
+  const framingRef = useRef<CropperState | null>(null)
 
   useEffect(
     () => () => {
@@ -83,6 +91,7 @@ export function usePhotoCropper({
         return false
       }
       setError(null)
+      framingRef.current = null
       setSource({ file, url: URL.createObjectURL(file) })
       return true
     },
@@ -120,6 +129,18 @@ export function usePhotoCropper({
     })
   }, [source])
 
+  const keep = useCallback(async () => {
+    // Lu avant `crop()` : la recadreuse peut disparaître pendant l'écriture du fichier.
+    const framing = cropperRef.current?.getState?.() ?? null
+    const file = await crop()
+    if (file) framingRef.current = framing
+    return file
+  }, [crop])
+
+  const restore = useCallback((cropper: CropperRef) => {
+    if (framingRef.current) cropper.setState(framingRef.current)
+  }, [])
+
   const rotate = useCallback(() => cropperRef.current?.rotateImage(90), [])
   const zoomIn = useCallback(() => cropperRef.current?.zoomImage(ZOOM_STEP), [])
   const zoomOut = useCallback(
@@ -146,6 +167,8 @@ export function usePhotoCropper({
     clear,
     clearError,
     crop,
+    keep,
+    restore,
     rotate,
     zoomIn,
     zoomOut,

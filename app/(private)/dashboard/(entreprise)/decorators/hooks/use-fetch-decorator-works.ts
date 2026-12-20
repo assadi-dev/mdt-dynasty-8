@@ -10,9 +10,10 @@ import { DECORATORS } from "../services/decorators.queries"
 // par quelqu'un d'autre entre-temps.
 export function useFetchDecoratorWorks(
   id: string,
-  { fresh = false }: { fresh?: boolean } = {}
+  { fresh = false, enabled = true }: { fresh?: boolean; enabled?: boolean } = {}
 ) {
   return useQuery({
+    enabled,
     queryKey: DECORATORS.works(id),
     queryFn: ({ signal }) => fetchDecoratorWorksApi(id, signal),
     refetchOnMount: fresh ? "always" : true,

@@ -14,7 +14,7 @@ import type { DecoratorAbilities } from "../../types/decorator"
 import { DecoratorForm } from "../form/decorator-form"
 
 // Contenu de la fenêtre « Ajouter un décorateur » (sans `decorator`) ou « Modifier la fiche » (avec), à passer
-// à `useModalController().open()` : la même fenêtre en trois étapes pour les deux, jamais une page à part. Le
+// à `useModalController().open()` : la même fenêtre en étapes pour les deux, jamais une page à part. Le
 // décorateur est celui de la ligne à l'ouverture : la fenêtre garde cet instantané. Elle démonte son contenu
 // fermée : un ajout repart de champs vides à chaque ouverture. Elle se ferme à la réussite, jamais sur un
 // échec : la saisie reste.
@@ -23,7 +23,10 @@ export function DecoratorFormModal({
   abilities,
 }: {
   decorator?: Decorator
-  abilities: Pick<DecoratorAbilities, "canUpdate" | "canUpdatePhoto">
+  abilities: Pick<
+    DecoratorAbilities,
+    "canUpdate" | "canUpdatePhoto" | "canUpdateWorks"
+  >
 }) {
   const { close } = useModalController()
 
