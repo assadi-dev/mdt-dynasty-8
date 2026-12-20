@@ -104,4 +104,25 @@ Fenêtre « Modifier la fiche » et « Changer la photo » seule (depuis le pann
 (la première est la fenêtre d'ajout préremplie, la seconde le recadrage seul, avec « Retirer la photo » et
 « Enregistrer la photo »), confirmation de suppression (un ou plusieurs), barre d'actions groupées, états vide / chargement / erreur, mobile.
 
+## Réalisations (validé le 20/12/2026)
+
+Trame `decorateurs-realisations.html` (Open Design) ; captures `maquette/images/bo-decorateurs-realisations-*-v4.png` ;
+plan d'implémentation : `docs/plan-realisations-decorateurs.md`. **En code et recetté** (20/12/2026). Écarts à la trame : la galerie
+de gestion est le `PhotoUploader` de l'application (vignettes carrées, pastille « Affiche » en haut, pagination au-delà de
+deux rangées) et la croix de la vue de gestion est une flèche « Revenir à la fiche ».
+
+- **Colonne « Réalisations »**, 2ᵉ du tableau : bouton à icône avec le nombre d'images, en pastille ronde de 28 px ;
+  un cercle avec l'icône d'ajout quand il n'y en a aucune. Bord plein, colonne centrée (demandé le 20/12/2026). L'action
+  « Ajouter des réalisations » est aussi en tête du menu « ⋮ » de la ligne ; la zone de dépôt est en pointillés.
+- **Fiche** (960 px, feuille en bas sur mobile) façon affiche de film : la première réalisation en fond fondu, portrait
+  3:4, « Prénom Nom » en Cormorant, type de décoration en italique, pastilles expérience et temps de création ; puis les
+  images en mosaïque (4 colonnes dès 768 px, 3 dès 480 px, 2 en dessous), ouvertes en grand au clic.
+- **Un clic à côté ne ferme pas la fiche** (demandé le 20/12/2026) : croix ou Échap seulement.
+- **La fiche suit le thème** : claire en Ivoire et dynasty, sombre en lux. Aucune variante sombre forcée.
+- **Sans réalisation** : en haut, la couleur dominante de sa photo, fondue dans la carte (remplace le portrait flouté de
+  la trame, demandé le 20/12/2026), un état vide et « Ajouter des réalisations ».
+- **Gérer les images** (dans la même fenêtre) : dépôt, collage, réordonnancement, retrait ; la 1ʳᵉ est l'affiche ;
+  30 images, 2 Mo chacune ; la fiche et la gestion gardent la même hauteur, avec ou sans image (20/12/2026).
+- **Suppression d'un décorateur** : la confirmation annonce les réalisations effacées définitivement.
+
 Frames liées : [[bo-employes]] (tableau, panneau, étapes), [[bo-trombinoscope]].

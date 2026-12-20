@@ -20,6 +20,11 @@ export const DECORATOR_DECORATION_TYPE_MAX_LENGTH = 500
 // Plafond d'une suppression multiple : borne la taille de la requête SQL.
 export const DELETE_MANY_DECORATORS_MAX = 100
 
+// Les réalisations d'un décorateur : au plus `DECORATOR_WORKS_MAX` images, de `DECORATOR_WORK_MAX_SIZE` au plus
+// chacune (les photos de biens restent à 800 Ko), vérifié par le service sur le média envoyé.
+export const DECORATOR_WORKS_MAX = 30
+export const DECORATOR_WORK_MAX_SIZE = 2 * 1024 * 1024
+
 // Colonnes sur lesquelles la liste se trie.
 export const DECORATOR_SORT_FIELDS = [
   "lastName",
@@ -43,11 +48,27 @@ export const DecoratorSchema = z.object({
   decorationType: z.string(),
   photoId: z.string().nullable(),
   photoUrl: z.string().nullable(),
+  // Le nombre de réalisations (la liste elle-même se lit par `listWorks`).
+  worksCount: z.number().int().min(0),
   createdAt: z.coerce.date(),
   updatedAt: z.coerce.date(),
 })
 
 export type Decorator = z.infer<typeof DecoratorSchema>
+
+// Une réalisation, telle qu'elle circule dans l'app. Son `id` est celui du **média** (table `medias`).
+// `position` : le rang d'affichage, 1 = en premier. `url` : `/api/v1/media?key=…`, qui exige une session (les
+// réalisations ne sont pas publiques).
+export const DecoratorWorkSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  position: z.number().int().min(1),
+  url: z.string(),
+})
+
+export type DecoratorWork = z.infer<typeof DecoratorWorkSchema>
+
+export const DecoratorWorkListSchema = z.array(DecoratorWorkSchema)
 
 export const DecoratorCollectionSchema = paginatedSchema(DecoratorSchema)
 
@@ -290,3 +311,24 @@ export const deleteManyDecoratorsSchema = z.object({
 })
 
 export type DeleteManyDecoratorsDto = z.input<typeof deleteManyDecoratorsSchema>
+
+// Les réalisations telles que le décorateur les aura : la liste **entière** des ids de médias, dans l'ordre (la
+// première sert de fond à la fiche). Un média absent de la liste est effacé, un nouveau est ajouté, une liste vide
+// efface tout. Un id répété ne compte qu'une fois (le premier rang gagne).
+export const replaceDecoratorWorksSchema = z.object({
+  mediaIds: z
+    .array(z.string().trim().min(1, "Fichier introuvable."))
+    .transform((ids) => [...new Set(ids)])
+    .pipe(
+      z
+        .array(z.string())
+        .max(
+          DECORATOR_WORKS_MAX,
+          `Pas plus de ${DECORATOR_WORKS_MAX} réalisations par décorateur.`
+        )
+    ),
+})
+
+export type ReplaceDecoratorWorksDto = z.input<
+  typeof replaceDecoratorWorksSchema
+>

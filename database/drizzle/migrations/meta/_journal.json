@@ -274,6 +274,13 @@
       "when": 1795510540727,
       "tag": "0038_serveur_mcp",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797736900377,
+      "tag": "0039_wealthy_starbolt",
+      "breakpoints": true
     }
   ]
 }

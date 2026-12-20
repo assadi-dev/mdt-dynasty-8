@@ -3,7 +3,7 @@ import { NextRequest } from "next/server"
 import { beforeEach, describe, expect, test, vi } from "vitest"
 import { z } from "zod"
 
-import { NotFound } from "@/core/http/http-errors"
+import { BadGateway, Conflict, NotFound } from "@/core/http/http-errors"
 import { DecoratorsServicesImpl } from "@/features/decorators/services"
 import { ERROR_REASON, ForbiddenError, ValidationError } from "@/lib/errors"
 
@@ -14,6 +14,10 @@ import {
   PATCH,
 } from "../decorator/[id]/route"
 import { PATCH as PATCH_PHOTO } from "../decorator/[id]/photo/route"
+import {
+  GET as GET_WORKS,
+  PATCH as PATCH_WORKS,
+} from "../decorator/[id]/works/route"
 import { DELETE, GET } from "../decorators/route"
 import { GET as GET_CATALOG_DETAIL } from "../decorator/[id]/catalog/route"
 import { GET as GET_CATALOG } from "../decorators/catalog/route"
@@ -31,6 +35,8 @@ vi.mock("@/features/decorators/services", () => ({
     updatePhoto: vi.fn(),
     delete: vi.fn(),
     deleteMany: vi.fn(),
+    listWorks: vi.fn(),
+    replaceWorks: vi.fn(),
   },
 }))
 
@@ -377,5 +383,67 @@ describe("DELETE /decorator/[id]", () => {
       ctx("nope")
     )
     expect(response.status).toBe(404)
+  })
+})
+
+describe("GET /decorator/[id]/works", () => {
+  const works = [
+    { id: "media-a", name: "a.jpg", position: 1, url: "/api/v1/media?key=a" },
+  ]
+
+  test("renvoie les réalisations du décorateur", async () => {
+    decorators.listWorks.mockResolvedValue(works)
+    const response = await GET_WORKS(
+      request("decorator/decorator-id/works"),
+      ctx("decorator-id")
+    )
+    expect(decorators.listWorks).toHaveBeenCalledWith("decorator-id")
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual(works)
+  })
+
+  test("une permission manquante répond 403, un décorateur inconnu 404", async () => {
+    decorators.listWorks.mockRejectedValueOnce(
+      new ForbiddenError("decorator:read")
+    )
+    decorators.listWorks.mockRejectedValueOnce(
+      new NotFound("Décorateur introuvable.")
+    )
+    const call = () => GET_WORKS(request("decorator/nope/works"), ctx("nope"))
+    expect((await call()).status).toBe(403)
+    expect((await call()).status).toBe(404)
+  })
+})
+
+describe("PATCH /decorator/[id]/works", () => {
+  const patch = (body: string) =>
+    PATCH_WORKS(
+      request("decorator/decorator-id/works", json("PATCH", body)),
+      ctx("decorator-id")
+    )
+
+  test("passe la liste au service, l'id venant de l'URL, et renvoie les réalisations", async () => {
+    decorators.replaceWorks.mockResolvedValue([])
+    const response = await patch('{"mediaIds":["b","a"]}')
+    expect(decorators.replaceWorks).toHaveBeenCalledWith("decorator-id", {
+      mediaIds: ["b", "a"],
+    })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual([])
+  })
+
+  test("un corps qui n'est pas un objet JSON répond 400, sans appeler le service", async () => {
+    const response = await patch('["a"]')
+    expect(response.status).toBe(400)
+    expect(decorators.replaceWorks).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ["une liste invalide", invalid, 400],
+    ["une image d'un autre décorateur", () => new Conflict("Déjà prise."), 409],
+    ["un effacement incomplet", () => new BadGateway("Réessayez."), 502],
+  ])("%s : le statut du service est rendu", async (_label, error, status) => {
+    decorators.replaceWorks.mockRejectedValue(error())
+    expect((await patch('{"mediaIds":[]}')).status).toBe(status)
   })
 })

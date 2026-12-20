@@ -52,6 +52,8 @@ Schéma, service, routes API · 31/10/2026 ; page du back-office ; page publique
 | POST | `/api/v1/decorator` | `decorator:create` |
 | GET / PATCH / DELETE | `/api/v1/decorator/[id]` | `decorator:read` / `update` / `delete` |
 | PATCH | `/api/v1/decorator/[id]/photo` `{ photoId }` | `decorator:update-photo` |
+| GET | `/api/v1/decorator/[id]/works` | `decorator:read` |
+| PATCH | `/api/v1/decorator/[id]/works` `{ mediaIds }` | `decorator:update-works` |
 
 ## Correction liée : médias publics (31/10/2026)
 
@@ -249,8 +251,82 @@ recherche de la page la fait défiler à l'écran.
 Restant, hors mouvement : la 1ʳᵉ photo, au-dessus de la ligne de flottaison, est l'élément LCP et charge en différé
 (avertissement de Next en dev, aussi sur `/properties`).
 
+## Réalisations (20/12/2026)
+
+Les images des chantiers d'un décorateur. Plan et lots : `docs/plan-realisations-decorateurs.md`. Les six lots sont
+faits : **A** (table et métier), **B** (effacement à la suppression), **C** (routes), **D** (colonne et fiche), **E**
+(gestion à l'écran) et **F** (clôture).
+
+- **Table `decorator_works`** (migration `0039`) : liaison ordonnée vers `medias`, `media_id` unique, **sans
+  `deletedAt`** : retirer une réalisation l'efface du stockage, sans restauration (demandé ainsi).
+- **Dans `features/decorators/`**, pas dans une feature à part : même ressource de droits, même journal, et la
+  suppression d'un décorateur en aura besoin sans cycle d'imports.
+- **Une seule écriture, la liste entière** : `replaceWorks(id, { mediaIds })` (`decorator:update-works`) ajoute,
+  retire et réordonne. 30 images au plus, 2 Mo chacune (800 Ko jusqu'au 20/12/2026). Lecture : `listWorks` (`decorator:read`), adresses qui
+  exigent une session (ces images ne sont pas publiques).
+- **Un fichier ne devient réalisation que s'il a été envoyé dans `photos/decorators/works/`** : retirer détruit le
+  fichier, on ne doit pas pouvoir y rattacher le document d'un client. Tout est vérifié avant le premier effacement.
+- **Effacement : le fichier, puis la liaison, puis la ligne `medias`** (douce). Si le stockage garde un fichier, sa
+  ligne reste, rien n'est ajouté ni réordonné, et l'appel lève `BadGateway` : il se rejoue.
+- **`worksCount`** dans `Decorator` (sous-requête ; donc public comme `collections`), absent des projections publiques.
+- **Journal** : `decorator.updated`, champ « Réalisations » (ajoutées, retirées). Un réordonnancement n'écrit rien.
+- **Suppression d'un décorateur** (`delete`, `deleteMany`) : ses fichiers sont effacés **d'abord**. S'il en reste un
+  (stockage en panne), le décorateur **n'est pas supprimé** (`BadGateway`, ou `fail` avec sa raison) : on rejoue. Sans
+  cela, des fichiers resteraient sans personne pour les retirer. Ce qui est déjà détruit est tracé ; la ligne
+  `decorator.deleted` garde le nom des images. La photo de profil, elle, reste (seules les réalisations étaient
+  demandées).
+
+### L'écran (lot D)
+
+- **Colonne** pour qui a `decorator:read` ; la fenêtre lit `listWorks` à l'ouverture. L'affiche prend la première
+  image reçue ; sans réalisation, la couleur dominante de sa photo.
+- **Couleur dominante** (demandée le 20/12/2026, à la place du portrait flouté) : `fast-average-color`, lue dans le
+  navigateur (`hooks/use-dominant-color.ts`). **Les presque blancs et les presque noirs sont écartés** : sinon un ciel ou
+  une ombre l'emportent et le haut reste gris. Fondue dans la carte par son propre masque (`mask-fade-poster`,
+  une courbe en S) : le voile à trois arrêts de l'affiche y laissait une ligne visible sur fond clair. Sans photo ou photo illisible : le fond de carte. La photo doit venir de la même
+  origine (`/api/v1/media`), sans quoi le canevas est interdit de lecture.
+- **La fiche suit le thème** : voile `bg-scrim-poster` (`app/globals.css`), construit sur `var(--card)`.
+- **Visionneuse ouverte depuis une fenêtre : `useViewerOverModal`** (`hooks/`), partagé avec les documents d'un
+  client. Elle se pose hors de la fenêtre, qui garde le focus : sans ce hook, Échap fermerait aussi la fiche, un clic
+  sur le fond de la visionneuse aussi, et **les flèches ne lui parviendraient pas** (la fenêtre de Base UI les arrête ;
+  le hook les réémet sur `window`). Trouvé en recette navigateur, invisible en test tant qu'on simule la visionneuse.
+
+### La gestion à l'écran (lot E)
+
+- **Même fenêtre que la fiche** (`decoratorWorksWindow`) : passer d'une vue à l'autre la rouvre, React garde le
+  composant. Réservée à `decorator:update-works`.
+- **Rien ne part avant « Enregistrer »**. Les nouvelles images partent par lots de 2, successifs, puis la liste entière
+  est écrite. Après un échec, ce qui est déjà envoyé n'est pas renvoyé. **Limite** : si on abandonne après un échec, les
+  fichiers déjà envoyés restent dans le stockage sans décorateur (comme pour la photo d'un décorateur).
+- **La liste est relue avant d'être modifiable** : l'enregistrement la remplace, une liste en cache effacerait pour de
+  bon les images ajoutées par quelqu'un d'autre. Deux personnes qui modifient en même temps : la dernière l'emporte.
+- **La vue de gestion est centrée sans translation** : avec `translate -50 %`, Swapy envoyait la vignette tirée hors de
+  l'écran. Valable pour tout `PhotoUploader` posé dans une fenêtre. Trouvé en recette, invisible dans jsdom.
+- La fenêtre a une **hauteur fixe** (760 px, moins sur un petit écran), la même pour la fiche et la gestion, avec ou
+  sans image (20/12/2026).
+- La confirmation de suppression annonce le nombre d'images effacées définitivement.
+- **« Ajouter des réalisations » est aussi dans le menu « ⋮ »** d'une ligne, en première position : il ouvre la fenêtre
+  directement sur l'ajout (`decorator:update-works`, demandé le 20/12/2026).
+
+### Recette et mise en ligne (lot F, 20/12/2026)
+
+Recette dans Chrome sur la base et le stockage locaux, avec 30 images : envoi, refus (format, 2 Mo, 31ᵉ image),
+visionneuse et fermetures, abandon sans envoi, enregistrement en échec puis reprise, trois thèmes à 390, 600, 834 et
+1440 px, refus sans session (401), catalogue public sans réalisation, suppression de deux décorateurs sans fichier
+restant.
+
+**Non éprouvé dans le navigateur** : un compte sans `decorator:update-works` (couvert par les tests) et le
+réordonnancement au doigt sur un vrai téléphone (souris et clavier seulement).
+
+**À la mise en ligne** :
+
+1. `pnpm db:migrate` (migration `0039`, table `decorator_works`).
+2. Vérifier les droits dans la page Rôles. Un rôle qui a `decorator:*` (le Patron par défaut) a
+   `decorator:update-works` d'office. `pnpm db:seed` ne l'ajoute pas à un rôle qui a déjà un droit sur les
+   décorateurs : il se coche à la main.
+
 ## À faire
 
 - Brancher le recadrage sur la page Employés et « Mon profil » (`recadrage-photo.md`).
 - Comparer `/decorators` à sa trame quand le MCP pencil reviendra.
-- `pnpm db:migrate` pour créer la table en local.
+- `pnpm db:migrate` pour créer les tables (`decorators`, `decorator_works`).

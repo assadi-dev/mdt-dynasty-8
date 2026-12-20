@@ -33,6 +33,8 @@ const ABILITIES: DecoratorAbilities = {
   canUpdate: true,
   canUpdatePhoto: true,
   canDelete: true,
+  canViewWorks: true,
+  canUpdateWorks: true,
 }
 
 const removeOne = vi.mocked(removeDecoratorApi)
@@ -53,6 +55,7 @@ const person = (
   decorationType: "",
   photoId: null,
   photoUrl: null,
+  worksCount: 0,
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T10:00:00Z"),
 })
@@ -173,6 +176,26 @@ describe("Supprimer un décorateur (action de ligne, pied du panneau)", () => {
       expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
     )
     expect(removeOne).not.toHaveBeenCalled()
+  })
+})
+
+describe("Les réalisations effacées avec le décorateur", () => {
+  test("la confirmation les annonce, pour un comme pour plusieurs", async () => {
+    renderHarness([
+      { ...ROSE, worksCount: 3 },
+      { ...ROMY, worksCount: 2 },
+    ])
+    fireEvent.click(screen.getByRole("button", { name: "bar" }))
+    expect(
+      await screen.findByText(DECORATOR.dialog.manyWorksErased(5))
+    ).toBeInTheDocument()
+  })
+
+  test("sans réalisation, aucun avertissement", async () => {
+    renderHarness()
+    fireEvent.click(screen.getByRole("button", { name: "bar" }))
+    await screen.findByRole("alertdialog")
+    expect(screen.queryByText(/effacée/)).not.toBeInTheDocument()
   })
 })
 

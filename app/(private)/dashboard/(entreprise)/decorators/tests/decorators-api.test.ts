@@ -7,11 +7,14 @@ import {
   createDecoratorApi,
   fetchDecoratorApi,
   fetchDecoratorCollectionApi,
+  fetchDecoratorWorksApi,
   removeDecoratorApi,
   removeDecoratorsApi,
+  replaceDecoratorWorksApi,
   updateDecoratorApi,
   updateDecoratorPhotoApi,
   uploadDecoratorPhotoApi,
+  uploadDecoratorWorksApi,
 } from "../services/decorators.api"
 
 // Ces tests visent la voie réseau : le mock est coupé (`avec le mock activé` ci-dessous le réactive).
@@ -26,6 +29,9 @@ const mock = vi.hoisted(() => ({
   uploadPhoto: vi.fn(),
   remove: vi.fn(),
   removeMany: vi.fn(),
+  listWorks: vi.fn(),
+  uploadWorks: vi.fn(),
+  replaceWorks: vi.fn(),
 }))
 
 vi.mock("@/lib/upload-picture", () => ({ uploadPictureApi: upload }))
@@ -43,6 +49,9 @@ vi.mock("../mocks/decorators.mock", () => ({
     uploadPhoto: mock.uploadPhoto,
     remove: mock.remove,
     removeMany: mock.removeMany,
+    listWorks: mock.listWorks,
+    uploadWorks: mock.uploadWorks,
+    replaceWorks: mock.replaceWorks,
   },
 }))
 
@@ -59,6 +68,7 @@ const rawDecorator = {
   decorationType: "Tout style",
   photoId: null,
   photoUrl: null,
+  worksCount: 0,
   createdAt: "2026-10-01T10:00:00.000Z",
   updatedAt: "2026-10-02T09:00:00.000Z",
 }
@@ -145,6 +155,34 @@ describe("fetchDecoratorApi", () => {
       respond({ message: "Décorateur introuvable.", reason: "NOT_FOUND" }, 404)
     )
     await expect(fetchDecoratorApi("x")).rejects.toMatchObject({ code: 404 })
+  })
+})
+
+describe("fetchDecoratorWorksApi", () => {
+  const works = [
+    { id: "m1", name: "a.jpg", position: 1, url: "/api/v1/media?key=a" },
+  ]
+
+  test("lit les réalisations du décorateur, l'id encodé dans l'URL", async () => {
+    fetchMock.mockResolvedValue(respond(works))
+    expect(await fetchDecoratorWorksApi("a/b")).toEqual(works)
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/decorator/a%2Fb/works")
+  })
+
+  test("un refus de l'API lève l'erreur typée, avec son message", async () => {
+    fetchMock.mockResolvedValue(
+      respond({ message: "Décorateur introuvable." }, 404)
+    )
+    await expect(fetchDecoratorWorksApi("x")).rejects.toThrow(
+      "Décorateur introuvable."
+    )
+  })
+
+  test("avec le mock activé : aucun réseau", async () => {
+    mock.enabled = true
+    mock.listWorks.mockResolvedValue(works)
+    expect(await fetchDecoratorWorksApi("x")).toEqual(works)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
 
@@ -328,5 +366,108 @@ describe("avec le mock activé", () => {
     expect(mock.uploadPhoto).toHaveBeenCalledWith(portrait)
     expect(upload).not.toHaveBeenCalled()
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe("uploadDecoratorWorksApi", () => {
+  const UPLOAD = "/api/v1/upload/pictures?prefix=photos/decorators/works"
+  const local = (name: string) => ({ name, url: `blob:test/${name}` })
+  const stored = (name: string) => ({
+    id: `media-${name}`,
+    key: `photos/decorators/works/${name}`,
+    originalName: name,
+    size: 1,
+    contentType: "image/png",
+    extension: "png",
+  })
+  // Les aperçus se lisent ; chaque envoi réussit, sauf réponse donnée par `answer`.
+  const sent: string[][] = []
+  function serve(answer?: (names: string[]) => Response | undefined) {
+    sent.length = 0
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.startsWith("blob:")) {
+        return new Response(new Blob([url], { type: "image/png" }))
+      }
+      expect(url).toBe(UPLOAD)
+      const names = (init?.body as FormData)
+        .getAll("file")
+        .map((file) => (file as File).name)
+      sent.push(names)
+      return (
+        answer?.(names) ??
+        respond({ success: names.map(stored), fail: [] }, 201)
+      )
+    })
+  }
+
+  test("envoie par lots de deux, l'un après l'autre, et rend le sort de chaque image dans l'ordre", async () => {
+    serve()
+    const names = Array.from({ length: 5 }, (_, index) => `${index}.png`)
+
+    const outcomes = await uploadDecoratorWorksApi(names.map(local))
+
+    expect(sent).toEqual([names.slice(0, 2), names.slice(2, 4), names.slice(4)])
+    expect(outcomes).toEqual(
+      names.map((name) => ({ ok: true, mediaId: `media-${name}` }))
+    )
+  })
+
+  test("des images de même nom partent sous des noms distincts, et se reconnaissent", async () => {
+    serve((names) =>
+      respond(
+        {
+          success: [stored(names[1])],
+          fail: [{ id: "k", reason: "Refusée.", originalName: names[0] }],
+        },
+        201
+      )
+    )
+
+    const outcomes = await uploadDecoratorWorksApi([
+      local("image.png"),
+      local("image.png"),
+    ])
+
+    expect(sent).toEqual([["image.png", "image (2).png"]])
+    expect(outcomes).toEqual([
+      { ok: false, reason: "Refusée." },
+      { ok: true, mediaId: "media-image (2).png" },
+    ])
+  })
+
+  test("un lot refusé ne lève pas : ce qui est déjà envoyé reste connu, le reste échoue", async () => {
+    serve((names) =>
+      names[0] === "2.png"
+        ? respond({ message: "Trop lourd." }, 400)
+        : undefined
+    )
+    const names = Array.from({ length: 5 }, (_, index) => `${index}.png`)
+
+    const outcomes = await uploadDecoratorWorksApi(names.map(local))
+
+    expect(sent).toHaveLength(2)
+    expect(outcomes.slice(0, 2).every((outcome) => outcome.ok)).toBe(true)
+    expect(outcomes.slice(2)).toEqual(
+      Array.from({ length: 3 }, () => ({ ok: false, reason: "Trop lourd." }))
+    )
+  })
+})
+
+describe("replaceDecoratorWorksApi", () => {
+  test("envoie la liste entière en PATCH et rend les réalisations", async () => {
+    fetchMock.mockResolvedValue(
+      respond([{ id: "m1", name: "1.png", position: 1, url: "/u" }])
+    )
+
+    const works = await replaceDecoratorWorksApi("d 1", { mediaIds: ["m1"] })
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v1/decorator/d%201/works",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({ mediaIds: ["m1"] }),
+      })
+    )
+    expect(works).toHaveLength(1)
   })
 })

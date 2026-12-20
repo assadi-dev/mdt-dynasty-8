@@ -15,7 +15,9 @@ import {
   type UpdateDecoratorDto,
   type UpdateDecoratorPhotoDto,
   type Decorator,
+  type DecoratorWork,
   type ListDecoratorsDto,
+  type ReplaceDecoratorWorksDto,
 } from "@/features/decorators/dto/schema"
 import { ValidationError } from "@/lib/errors"
 
@@ -178,12 +180,40 @@ function seedDecorators(): Decorator[] {
         decorationType,
         photoId: photo ? `mock-media-${index + 1}` : null,
         photoUrl: photo ? `/mocks/decorators/${photo}` : null,
+        worksCount: SEED_WORKS[index] ?? 0,
         createdAt,
         updatedAt: createdAt,
       }
     }
   )
 }
+
+// Les réalisations fictives : les photos des biens de la maquette, pour les premiers décorateurs seulement.
+const WORK_FILES = [
+  "loft-atelier-sud",
+  "villa-celeste",
+  "penthouse-belvedere",
+  "maison-des-remparts",
+  "penthouse-odeon",
+  "villa-solaria",
+  "villa-aurore",
+  "domaine-des-cypres",
+  "duplex-horizon",
+]
+// Nombre d'images par rang dans `SEED` ; les autres n'en ont pas.
+const SEED_WORKS: Record<number, number> = { 0: 9, 2: 4, 3: 1 }
+
+// Ce que l'écran a enregistré pendant la session, et les images envoyées.
+const savedWorks = new Map<string, DecoratorWork[]>()
+const uploadedWorks = new Map<string, { name: string; url: string }>()
+
+const mockWorks = (count: number): DecoratorWork[] =>
+  WORK_FILES.slice(0, count).map((name, index) => ({
+    id: `mock-work-${name}`,
+    name: `${name}.jpg`,
+    position: index + 1,
+    url: `/mocks/properties/${name}.jpg`,
+  }))
 
 // Le « serveur » : remplacé à chaque écriture, jamais modifié sur place.
 let store = seedDecorators()
@@ -269,6 +299,52 @@ export const DecoratorsMock = {
     return copy(decorator)
   },
 
+  async listWorks(id: string) {
+    await wait()
+    const decoratorId = unwrap(decoratorIdSchema.safeParse(id))
+    const decorator = store.find(({ id }) => id === decoratorId)
+    if (!decorator) throw new NotFound(NOT_FOUND)
+    return savedWorks.get(decorator.id) ?? mockWorks(decorator.worksCount)
+  },
+
+  async uploadWorks(files: File[]) {
+    await wait()
+    return files.map((file) => {
+      const mediaId = `mock-upload-${nextUpload++}`
+      uploadedWorks.set(mediaId, {
+        name: file.name,
+        url: URL.createObjectURL(file),
+      })
+      return { ok: true as const, mediaId }
+    })
+  },
+
+  async replaceWorks(id: string, { mediaIds }: ReplaceDecoratorWorksDto) {
+    await wait()
+    const index = findIndexOrThrow(unwrap(decoratorIdSchema.safeParse(id)))
+    const decorator = store[index]
+    const current =
+      savedWorks.get(decorator.id) ?? mockWorks(decorator.worksCount)
+    const works = mediaIds.flatMap((mediaId, position) => {
+      const work =
+        current.find((entry) => entry.id === mediaId) ??
+        uploadedWorks.get(mediaId)
+      return work
+        ? [
+            {
+              id: mediaId,
+              name: work.name,
+              url: work.url,
+              position: position + 1,
+            },
+          ]
+        : []
+    })
+    savedWorks.set(decorator.id, works)
+    store = store.with(index, { ...decorator, worksCount: works.length })
+    return works
+  },
+
   async create(dto: CreateDecoratorDto) {
     await wait()
     const { photoId, ...fields } = unwrap(createDecoratorSchema.safeParse(dto))
@@ -278,6 +354,7 @@ export const DecoratorsMock = {
       ...fields,
       photoId,
       photoUrl: photoUrlOf(photoId),
+      worksCount: 0,
       createdAt: now,
       updatedAt: now,
     }

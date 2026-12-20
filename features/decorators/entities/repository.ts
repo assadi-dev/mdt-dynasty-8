@@ -20,11 +20,23 @@ export type DecoratorsSqlUpdate = Partial<
   >
 >
 
-// Un décorateur et la clé du fichier de sa photo dans le stockage (`medias.key`) : null sans photo, ou si le
-// média a été supprimé.
+// Un décorateur, la clé du fichier de sa photo dans le stockage (`medias.key`) : null sans photo, ou si le
+// média a été supprimé ; et le nombre de ses réalisations (celles dont le média n'est pas supprimé).
 export type DecoratorRow = {
   decorator: DecoratorsSqlInfer
   photoKey: string | null
+  worksCount: number
+}
+
+// Une réalisation et son fichier. `deleted` : le média a été supprimé ailleurs (suppression douce) ; la
+// réalisation ne s'affiche plus, mais son fichier reste à effacer.
+export type DecoratorWorkRow = {
+  decoratorId: string
+  mediaId: string
+  key: string
+  name: string
+  position: number
+  deleted: boolean
 }
 
 // Les décorateurs supprimés (suppression douce) ne sont jamais renvoyés.
@@ -47,6 +59,10 @@ export interface IDecoratorsReadRepository {
   findLatest(limit: number): Promise<DecoratorRow[]>
   // Ce média est-il la photo d'un décorateur (non supprimé) ?
   isPhoto(mediaId: string): Promise<boolean>
+  // Les réalisations des décorateurs demandés, dans l'ordre (rang, puis id), médias supprimés compris.
+  findWorks(decoratorIds: string[]): Promise<DecoratorWorkRow[]>
+  // Parmi ces médias, ceux qui sont déjà la réalisation d'un décorateur.
+  findUsedWorkMediaIds(mediaIds: string[]): Promise<string[]>
 }
 
 export interface IDecoratorsWriteRepository {
@@ -58,6 +74,11 @@ export interface IDecoratorsWriteRepository {
   ): Promise<DecoratorsSqlInfer | null>
   // Pose le média de la photo, ou la retire (`null`). false si le décorateur n'existe pas (ou plus).
   setPhoto(id: string, photoId: string | null): Promise<boolean>
+  // Pose les rangs 1..n dans l'ordre de la liste : une réalisation déjà là change de rang, une nouvelle est
+  // ajoutée. **Ne retire rien** (cf. `deleteWorks`), et ne prend jamais celle d'un autre décorateur.
+  setWorks(decoratorId: string, mediaIds: string[]): Promise<void>
+  // Suppression réelle des lignes : à n'appeler qu'une fois les fichiers effacés du stockage.
+  deleteWorks(mediaIds: string[]): Promise<void>
   // Suppression douce. false si le décorateur n'existe pas (ou plus).
   delete(id: string): Promise<boolean>
   // Suppression douce. Renvoie les ids réellement supprimés : un identifiant inconnu ou déjà supprimé n'y
