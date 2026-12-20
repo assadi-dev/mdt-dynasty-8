@@ -103,6 +103,7 @@ const ACTION_LABELS: Record<string, string> = {
   "assign-role": "Attribuer un rôle",
   "update-availability": "Modifier la disponibilité",
   "update-photos": "Modifier les photos",
+  "update-works": "Réalisations",
   "update-documents": "Documents",
   "update-death-status": "Déclarer un décès",
   "upload-photo": "upload photo",

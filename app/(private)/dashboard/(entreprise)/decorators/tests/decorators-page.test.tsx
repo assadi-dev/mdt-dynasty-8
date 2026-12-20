@@ -99,6 +99,7 @@ const decorator = (overrides: Partial<Decorator> = {}): Decorator => ({
   decorationType: "Pas de type de décoration, est apte à tout style",
   photoId: null,
   photoUrl: null,
+  worksCount: 0,
   createdAt: new Date("2026-10-28T10:00:00Z"),
   updatedAt: new Date("2026-10-28T10:00:00Z"),
   ...overrides,

@@ -14,12 +14,12 @@ const captured = vi.hoisted(() => ({
 }))
 
 vi.mock("@/db", () => {
-  function chain(result: unknown) {
+  function chain(result: unknown, keepWhere = true) {
     const query = {
       from: () => query,
       leftJoin: () => query,
       where: (clause: unknown) => {
-        captured.wheres.push(clause)
+        if (keepWhere) captured.wheres.push(clause)
         return query
       },
       orderBy: (...clauses: unknown[]) => {
@@ -34,8 +34,10 @@ vi.mock("@/db", () => {
   }
   return {
     db: {
+      // `{ id }` seul : la sous-requête du nombre de réalisations, dont le `where` n'est pas celui d'une lecture.
       select: (fields: Record<string, unknown>) =>
-        chain("total" in fields ? [{ total: 0 }] : []),
+        chain("total" in fields ? [{ total: 0 }] : [], !("id" in fields)),
+      $count: () => 0,
     },
   }
 })

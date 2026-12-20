@@ -1,7 +1,9 @@
-import { and, count, desc, eq, inArray, isNull } from "drizzle-orm"
+import { and, asc, count, desc, eq, exists, inArray, isNull } from "drizzle-orm"
+import { alias } from "drizzle-orm/pg-core"
 
 import { db } from "@/db"
 import {
+  decoratorWorks,
   decorators,
   medias,
   type DecoratorsSqlInfer,
@@ -61,10 +63,39 @@ const CATALOG_DECORATORS_COLLECTION = {
   filters: {},
 } satisfies CollectionConfig<ListCatalogDecoratorsQuery>
 
-// Le décorateur et le fichier de sa photo. Un média supprimé en douce n'est la photo de personne.
+// Le média d'une réalisation, sous un autre nom que celui de la photo (`medias`, joint à la requête principale).
+const workMedias = alias(medias, "work_medias")
+
+// Le nombre de réalisations d'un décorateur, en sous-requête corrélée : celles dont le média n'est pas supprimé.
+function worksCount() {
+  return db.$count(
+    decoratorWorks,
+    and(
+      eq(decoratorWorks.decoratorId, decorators.id),
+      exists(
+        db
+          .select({ id: workMedias.id })
+          .from(workMedias)
+          .where(
+            and(
+              eq(workMedias.id, decoratorWorks.mediaId),
+              isNull(workMedias.deletedAt)
+            )
+          )
+      )
+    )
+  )
+}
+
+// Le décorateur, le fichier de sa photo et le nombre de ses réalisations. Un média supprimé en douce n'est la
+// photo de personne.
 function selectDecorators() {
   return db
-    .select({ decorator: decorators, media: medias })
+    .select({
+      decorator: decorators,
+      media: medias,
+      worksCount: worksCount(),
+    })
     .from(decorators)
     .leftJoin(
       medias,
@@ -75,11 +106,13 @@ function selectDecorators() {
 function rowFactory({
   decorator,
   media,
+  worksCount,
 }: {
   decorator: DecoratorsSqlInfer
   media: MediasSqlInfer | null
+  worksCount: number
 }): DecoratorRow {
-  return { decorator, photoKey: media?.key ?? null }
+  return { decorator, photoKey: media?.key ?? null, worksCount }
 }
 
 // Une page et le total des décorateurs (non supprimés) qui répondent au même `where` : les deux requêtes partent ensemble.
@@ -147,5 +180,33 @@ export const DecoratorsReadRepositoriesImpl: IDecoratorsReadRepository = {
       )
       .limit(1)
     return row !== undefined
+  },
+
+  async findWorks(decoratorIds) {
+    if (decoratorIds.length === 0) return []
+    const rows = await db
+      .select({ work: decoratorWorks, media: medias })
+      .from(decoratorWorks)
+      .innerJoin(medias, eq(medias.id, decoratorWorks.mediaId))
+      .where(inArray(decoratorWorks.decoratorId, decoratorIds))
+      // `id` départage deux rangs égaux (réordonnancements croisés).
+      .orderBy(asc(decoratorWorks.position), asc(decoratorWorks.id))
+    return rows.map(({ work, media }) => ({
+      decoratorId: work.decoratorId,
+      mediaId: work.mediaId,
+      key: media.key,
+      name: media.originalName,
+      position: work.position,
+      deleted: media.deletedAt !== null,
+    }))
+  },
+
+  async findUsedWorkMediaIds(mediaIds) {
+    if (mediaIds.length === 0) return []
+    const rows = await db
+      .select({ mediaId: decoratorWorks.mediaId })
+      .from(decoratorWorks)
+      .where(inArray(decoratorWorks.mediaId, mediaIds))
+    return rows.map((row) => row.mediaId)
   },
 }

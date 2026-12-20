@@ -253,7 +253,7 @@ describe("catalogue de l'agence : les décorateurs (decorator)", () => {
     expect(AUDIT_ACTION_CATALOG["decorator.deleted"].kind).toBe("deleted")
   })
 
-  test("les champs d'un décorateur : sept textes et la photo en liste", () => {
+  test("les champs d'un décorateur : sept textes, la photo et les réalisations en listes", () => {
     const fields = AUDIT_FIELDS.decorator
     expect(Object.keys(fields)).toEqual([
       "firstName",
@@ -264,8 +264,10 @@ describe("catalogue de l'agence : les décorateurs (decorator)", () => {
       "averageCreationTime",
       "decorationType",
       "photoId",
+      "works",
     ])
     expect(fields.photoId.nature).toBe("list")
+    expect(fields.works.nature).toBe("list")
   })
 
   test("un décorateur supprimé ne se restaure pas encore", () => {

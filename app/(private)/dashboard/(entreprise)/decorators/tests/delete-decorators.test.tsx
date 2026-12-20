@@ -53,6 +53,7 @@ const person = (
   decorationType: "",
   photoId: null,
   photoUrl: null,
+  worksCount: 0,
   createdAt: new Date("2026-10-01T10:00:00Z"),
   updatedAt: new Date("2026-10-02T10:00:00Z"),
 })

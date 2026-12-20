@@ -178,6 +178,7 @@ function seedDecorators(): Decorator[] {
         decorationType,
         photoId: photo ? `mock-media-${index + 1}` : null,
         photoUrl: photo ? `/mocks/decorators/${photo}` : null,
+        worksCount: 0,
         createdAt,
         updatedAt: createdAt,
       }
@@ -278,6 +279,7 @@ export const DecoratorsMock = {
       ...fields,
       photoId,
       photoUrl: photoUrlOf(photoId),
+      worksCount: 0,
       createdAt: now,
       updatedAt: now,
     }
