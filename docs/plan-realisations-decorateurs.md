@@ -56,7 +56,7 @@ mosaïque ; un clic ouvre l'image entière (`react-photo-view`, déjà installé
 | Question                                             | Retenu                                                                                       |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Photo de profil à la suppression : l'effacer aussi ? | **Non**, inchangé (seules les réalisations étaient demandées)                                |
-| Réalisations sur la page publique `/decorators` ?    | **Pas dans ce lot** : images réservées aux comptes connectés                                 |
+| Réalisations sur la page publique `/decorators` ?    | Pas dans ce lot ; **faites ensuite** (20/12/2026) : `decisions/decorateurs.md`               |
 | Droit d'ajouter et retirer                           | `decorator:update-works` (le Patron l'a d'office par `decorator:*`). Voir : `decorator:read` |
 
 « Nullable » est compris ainsi : **un décorateur peut n'avoir aucune réalisation** (aucune ligne dans la table). Les
