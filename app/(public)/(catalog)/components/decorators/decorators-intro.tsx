@@ -105,19 +105,19 @@ export function DecoratorsIntro() {
           </p>
         </RevealItem>
 
-        {/* Une seule rangée : les flèches à gauche, le bouton à droite. Sous 380 px le bouton ne tient pas à côté
+        {/* Une seule rangée : le bouton à gauche, les flèches à droite. Sous 380 px le bouton ne tient pas à côté
             d'elles : il passe sous le carrousel (`DecoratorsContent`) et les flèches restent seules, à gauche. */}
         <div className="flex w-full items-center justify-between gap-4">
-          <RevealItem staggered from={RISE} className={VISIBLE_WITHOUT_JS}>
-            <DecoratorsArrows />
-          </RevealItem>
-
           <RevealItem
             staggered
             from={RISE}
             className={cn("max-[380px]:hidden", VISIBLE_WITHOUT_JS)}
           >
             <DecoratorsCta />
+          </RevealItem>
+
+          <RevealItem staggered from={RISE} className={VISIBLE_WITHOUT_JS}>
+            <DecoratorsArrows />
           </RevealItem>
         </div>
       </RevealOnView>
