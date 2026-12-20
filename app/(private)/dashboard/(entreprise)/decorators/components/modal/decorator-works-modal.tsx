@@ -24,10 +24,11 @@ type WorksView = "sheet" | "manage"
 const VIEW_CLASS: Record<WorksView, string> = {
   sheet: "sm:max-w-[min(960px,calc(100%-3rem))]",
   manage:
-    "sm:inset-0 sm:m-auto sm:h-fit sm:max-w-[min(820px,calc(100%-3rem))] sm:translate-x-0 sm:translate-y-0",
+    "sm:inset-0 sm:m-auto sm:max-w-[min(820px,calc(100%-3rem))] sm:translate-x-0 sm:translate-y-0",
 }
 
-// Les réglages de la fenêtre des réalisations, pour `useModalController().open()`. Sans marge intérieure (l'affiche
+// Les réglages de la fenêtre des réalisations, pour `useModalController().open()`. **Hauteur fixe**, la même pour les
+// deux vues, avec ou sans image. Sans marge intérieure (l'affiche
 // va jusqu'aux bords), en bas de l'écran sur mobile. Un clic à côté ne la ferme pas. Passer d'une vue à l'autre,
 // c'est rouvrir la même fenêtre : React garde le composant, seuls la vue et la largeur changent.
 export function decoratorWorksWindow(
@@ -45,7 +46,7 @@ export function decoratorWorksWindow(
     disablePointerDismissal: true,
     contentClassName: cn(
       MOBILE_SHEET_CLASS,
-      "flex max-h-[calc(100dvh-3rem)] flex-col gap-0 overflow-hidden rounded-[18px] bg-card p-0 text-foreground max-sm:overflow-hidden max-sm:p-0",
+      "flex h-[min(760px,calc(100dvh-3rem))] max-h-[calc(100dvh-3rem)] flex-col gap-0 overflow-hidden rounded-[18px] bg-card p-0 text-foreground max-sm:overflow-hidden max-sm:p-0",
       VIEW_CLASS[view]
     ),
   }
@@ -108,7 +109,7 @@ function DecoratorWorksSheet({
         <XIcon aria-hidden="true" className="size-4" />
       </button>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         <DecoratorWorksHero
           decorator={decorator}
           cover={data ? (data[0]?.url ?? null) : undefined}

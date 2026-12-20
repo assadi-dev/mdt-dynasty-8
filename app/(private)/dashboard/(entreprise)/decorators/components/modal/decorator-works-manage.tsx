@@ -90,7 +90,7 @@ function ManageBody({
     return (
       <div
         role="alert"
-        className="flex flex-col items-center gap-3 px-6 pt-4 pb-10 text-center"
+        className="flex flex-1 flex-col items-center justify-center gap-3 px-6 pt-4 pb-10 text-center"
       >
         <p className="text-sm text-fg-2">{DECORATOR.works.error}</p>
         <Button type="button" variant="outline" onClick={onRetry}>
@@ -103,7 +103,7 @@ function ManageBody({
     <div
       role="status"
       aria-label={DECORATOR.works.loading}
-      className="grid place-items-center pt-6 pb-12"
+      className="grid flex-1 place-items-center pt-6 pb-12"
     >
       <LoaderSpinner />
     </div>

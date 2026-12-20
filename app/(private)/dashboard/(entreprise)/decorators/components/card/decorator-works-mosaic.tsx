@@ -94,7 +94,7 @@ export function DecoratorWorksMosaic({
 
   if (works.length === 0) {
     return (
-      <div className="mx-[18px] mb-[22px] flex flex-col items-center gap-3 rounded-[14px] border border-dashed border-border px-6 py-10 text-center md:mx-8 md:mb-[30px]">
+      <div className="mx-[18px] mb-[22px] flex flex-1 flex-col items-center justify-center gap-3 rounded-[14px] border border-dashed border-border px-6 py-10 text-center md:mx-8 md:mb-[30px]">
         <ImagesIcon aria-hidden="true" className="size-8 text-gold" />
         <p className="text-[15px] font-semibold text-foreground">
           {DECORATOR.works.empty.title}

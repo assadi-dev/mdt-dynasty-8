@@ -13,12 +13,12 @@ import {
   type DecoratorWork,
 } from "@/features/decorators/dto/schema"
 import { UPLOAD_MIME_TYPES } from "@/features/uploads/dto/schema"
-import { formatFileSize } from "@/lib/utils"
 
 import { useDecoratorWorksForm } from "../../hooks/use-decorator-works-form"
 
 const ACCEPT = Object.keys(UPLOAD_MIME_TYPES)
-const MAX_SIZE = formatFileSize(DECORATOR_WORK_MAX_SIZE)
+// En mégaoctets ronds : `formatFileSize` écrirait « 2.0 Mo ».
+const MAX_SIZE = `${DECORATOR_WORK_MAX_SIZE / (1024 * 1024)} Mo`
 const T = DECORATOR.works.manage.photos
 const LABELS: PhotoUploaderLabels = {
   ...T,

@@ -29,8 +29,8 @@ const COLLECTION_URL = "/api/v1/decorators"
 const ITEM_URL = "/api/v1/decorator"
 const JSON_HEADERS = { "Content-Type": "application/json" }
 const WORKS_UPLOAD_URL = `/api/v1/upload/pictures?prefix=${S3_STORAGE_PREFIXES.decoratorWorks}`
-// Images par envoi : assez peu pour que la requête reste sous 5 Mo (30 images de 800 Ko d'un bloc en feraient 24).
-const WORKS_BATCH_SIZE = 5
+// Images par envoi : assez peu pour que la requête reste sous 5 Mo (30 images de 2 Mo d'un bloc en feraient 60).
+const WORKS_BATCH_SIZE = 2
 
 const itemUrl = (id: string) => `${ITEM_URL}/${encodeURIComponent(id)}`
 

@@ -211,6 +211,15 @@ describe("ouvrir « Gérer les images »", () => {
     expect(replaceWorks).not.toHaveBeenCalled()
   })
 
+  test("la fiche et la gestion ont la même hauteur fixe", async () => {
+    const FIXED = "h-[min(760px,calc(100dvh-3rem))]"
+    renderPage()
+    const dialog = await openManage()
+    expect(dialog).toHaveClass(FIXED)
+    fireEvent.click(within(dialog).getByRole("button", { name: T.back }))
+    expect(dialog).toHaveClass(FIXED)
+  })
+
   // Avec le centrage par translation, la vignette tirée part hors de l'écran (Swapy) : invisible dans jsdom.
   test("la fenêtre de gestion n'est pas centrée par une translation", async () => {
     renderPage()

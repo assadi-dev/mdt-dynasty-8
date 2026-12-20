@@ -53,7 +53,7 @@ export type DecoratorsServices = {
   // `decorator:read`. Les réalisations du décorateur, dans l'ordre. Lève NotFound.
   listWorks(id: string): Promise<DecoratorWork[]>
   // `decorator:update-works`. La liste **entière** voulue, dans l'ordre : les images ajoutées (des médias déjà
-  // envoyés dans `photos/decorators/works/`, des images de 800 Ko au plus, à personne d'autre), celles retirées
+  // envoyés dans `photos/decorators/works/`, des images de 2 Mo au plus, à personne d'autre), celles retirées
   // — **effacées définitivement** du stockage — et le nouvel ordre. Lève NotFound (décorateur ou média inconnu),
   // BadRequest (média refusé), Conflict (déjà la réalisation d'un autre), BadGateway (le stockage n'a pas tout
   // effacé : les images restantes sont gardées, l'action se rejoue).

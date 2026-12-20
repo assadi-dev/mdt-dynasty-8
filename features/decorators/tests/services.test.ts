@@ -1268,7 +1268,7 @@ describe("replaceWorks", () => {
       BadRequest,
     ],
     ["qui n'est pas une image", { mimetype: "application/pdf" }, BadRequest],
-    ["trop lourde", { size: 800 * 1024 + 1 }, BadRequest],
+    ["trop lourde", { size: 2 * 1024 * 1024 + 1 }, BadRequest],
   ])(
     "refuse une image %s : rien n'est effacé ni écrit",
     async (_label, override, error) => {

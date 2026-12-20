@@ -44,7 +44,7 @@ import { DecoratorsWriteRepositoriesImpl as write } from "./repositories/write"
 const DECORATOR_NOT_FOUND = "Décorateur introuvable."
 const NOT_AN_IMAGE = "La photo doit être une image."
 const WORK_REFUSED = "Ce fichier ne peut pas être une réalisation."
-const WORK_TOO_LARGE = `Une réalisation pèse ${DECORATOR_WORK_MAX_SIZE / 1024} Ko au plus.`
+const WORK_TOO_LARGE = `Une réalisation pèse ${DECORATOR_WORK_MAX_SIZE / (1024 * 1024)} Mo au plus.`
 const WORK_TAKEN = "Cette image est déjà la réalisation d'un autre décorateur."
 const WORKS_NOT_ERASED =
   "Certaines images n'ont pas pu être effacées : réessayez."

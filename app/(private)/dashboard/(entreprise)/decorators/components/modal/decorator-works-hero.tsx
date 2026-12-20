@@ -38,7 +38,7 @@ export function DecoratorWorksHero({
   const color = useDominantColor(cover === null ? photoUrl : null)
 
   return (
-    <header className="relative isolate flex min-h-[340px] items-end px-[18px] pt-[22px] pb-1 max-[480px]:min-h-[390px] md:min-h-[370px] md:px-8 md:pt-7 md:pb-1.5">
+    <header className="relative isolate flex min-h-[340px] shrink-0 items-end px-[18px] pt-[22px] pb-1 max-[480px]:min-h-[390px] md:min-h-[370px] md:px-8 md:pt-7 md:pb-1.5">
       <div
         aria-hidden="true"
         data-slot="works-backdrop"

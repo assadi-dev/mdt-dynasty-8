@@ -21,9 +21,9 @@ export const DECORATOR_DECORATION_TYPE_MAX_LENGTH = 500
 export const DELETE_MANY_DECORATORS_MAX = 100
 
 // Les réalisations d'un décorateur : au plus `DECORATOR_WORKS_MAX` images, de `DECORATOR_WORK_MAX_SIZE` au plus
-// chacune (comme une photo de bien), vérifié par le service sur le média envoyé.
+// chacune (les photos de biens restent à 800 Ko), vérifié par le service sur le média envoyé.
 export const DECORATOR_WORKS_MAX = 30
-export const DECORATOR_WORK_MAX_SIZE = 800 * 1024
+export const DECORATOR_WORK_MAX_SIZE = 2 * 1024 * 1024
 
 // Colonnes sur lesquelles la liste se trie.
 export const DECORATOR_SORT_FIELDS = [

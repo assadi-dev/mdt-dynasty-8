@@ -400,13 +400,13 @@ describe("uploadDecoratorWorksApi", () => {
     })
   }
 
-  test("envoie par lots de cinq, l'un après l'autre, et rend le sort de chaque image dans l'ordre", async () => {
+  test("envoie par lots de deux, l'un après l'autre, et rend le sort de chaque image dans l'ordre", async () => {
     serve()
-    const names = Array.from({ length: 7 }, (_, index) => `${index}.png`)
+    const names = Array.from({ length: 5 }, (_, index) => `${index}.png`)
 
     const outcomes = await uploadDecoratorWorksApi(names.map(local))
 
-    expect(sent).toEqual([names.slice(0, 5), names.slice(5)])
+    expect(sent).toEqual([names.slice(0, 2), names.slice(2, 4), names.slice(4)])
     expect(outcomes).toEqual(
       names.map((name) => ({ ok: true, mediaId: `media-${name}` }))
     )
@@ -437,18 +437,18 @@ describe("uploadDecoratorWorksApi", () => {
 
   test("un lot refusé ne lève pas : ce qui est déjà envoyé reste connu, le reste échoue", async () => {
     serve((names) =>
-      names[0] === "5.png"
+      names[0] === "2.png"
         ? respond({ message: "Trop lourd." }, 400)
         : undefined
     )
-    const names = Array.from({ length: 11 }, (_, index) => `${index}.png`)
+    const names = Array.from({ length: 5 }, (_, index) => `${index}.png`)
 
     const outcomes = await uploadDecoratorWorksApi(names.map(local))
 
     expect(sent).toHaveLength(2)
-    expect(outcomes.slice(0, 5).every((outcome) => outcome.ok)).toBe(true)
-    expect(outcomes.slice(5)).toEqual(
-      Array.from({ length: 6 }, () => ({ ok: false, reason: "Trop lourd." }))
+    expect(outcomes.slice(0, 2).every((outcome) => outcome.ok)).toBe(true)
+    expect(outcomes.slice(2)).toEqual(
+      Array.from({ length: 3 }, () => ({ ok: false, reason: "Trop lourd." }))
     )
   })
 })
