@@ -254,7 +254,8 @@ Restant, hors mouvement : la 1ʳᵉ photo, au-dessus de la ligne de flottaison, 
 ## Réalisations (20/12/2026)
 
 Les images des chantiers d'un décorateur. Plan et lots : `docs/plan-realisations-decorateurs.md`. Les **lots A** (table et
-métier), **B** (effacement à la suppression) et **C** (routes) sont faits ; l'écran reste à faire.
+métier), **B** (effacement à la suppression), **C** (routes) et **D** (colonne et fiche, en lecture) sont faits ; l'envoi
+et le retrait à l'écran restent à faire.
 
 - **Table `decorator_works`** (migration `0039`) : liaison ordonnée vers `medias`, `media_id` unique, **sans
   `deletedAt`** : retirer une réalisation l'efface du stockage, sans restauration (demandé ainsi).
@@ -275,9 +276,19 @@ métier), **B** (effacement à la suppression) et **C** (routes) sont faits ; l'
   `decorator.deleted` garde le nom des images. La photo de profil, elle, reste (seules les réalisations étaient
   demandées).
 
+### L'écran (lot D)
+
+- **Colonne** pour qui a `decorator:read` ; la fenêtre lit `listWorks` à l'ouverture. L'affiche prend la première
+  image reçue ; sans réalisation, le portrait flouté.
+- **La fiche suit le thème** : voile `bg-scrim-poster` (`app/globals.css`), construit sur `var(--card)`.
+- **Visionneuse ouverte depuis une fenêtre : `useViewerOverModal`** (`hooks/`), partagé avec les documents d'un
+  client. Elle se pose hors de la fenêtre, qui garde le focus : sans ce hook, Échap fermerait aussi la fiche, un clic
+  sur le fond de la visionneuse aussi, et **les flèches ne lui parviendraient pas** (la fenêtre de Base UI les arrête ;
+  le hook les réémet sur `window`). Trouvé en recette navigateur, invisible en test tant qu'on simule la visionneuse.
+
 ## À faire
 
-- Réalisations : l'écran (lots D à F).
+- Réalisations : ajouter, retirer et réordonner à l'écran (lot E), puis la clôture (lot F).
 - Brancher le recadrage sur la page Employés et « Mon profil » (`recadrage-photo.md`).
 - Comparer `/decorators` à sa trame quand le MCP pencil reviendra.
 - `pnpm db:migrate` pour créer les tables (`decorators`, `decorator_works`).

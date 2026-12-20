@@ -1,7 +1,7 @@
 # Plan — Réalisations des décorateurs
 
-**Statut : aperçu validé le 20/12/2026 ; lots A à C faits le 20/12/2026** (migration `0039`, appliquée à la base
-locale). Restent les lots D à F.
+**Statut : aperçu validé le 20/12/2026 ; lots A à D faits le 20/12/2026** (migration `0039`, appliquée à la base
+locale). Restent les lots E et F : on consulte les réalisations, on ne les ajoute pas encore à l'écran.
 
 ## 1. Ce qu'on livre
 
