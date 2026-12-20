@@ -6,7 +6,7 @@ import { DecoratorsServicesImpl } from "@/features/decorators/services"
 // GET /api/v1/decorator/[id]/catalog
 // **Publique** (aucune session) : la fenêtre d'un décorateur de la page `/decorators`, au clic sur sa carte, en projection
 // publique `PublicDecoratorDetail` (`{ id, firstName, lastName, decorationType, photoUrl, phone, email, experience,
-// averageCreationTime }`). 404 « Décorateur introuvable. » pour un id mal formé, inconnu ou supprimé : ces cas ne se
+// averageCreationTime, works: [{ id, url }] }`). 404 « Décorateur introuvable. » pour un id mal formé, inconnu ou supprimé : ces cas ne se
 // distinguent pas. À ne pas confondre avec `GET /decorator/[id]`, la fiche du back-office (`decorator:read`).
 export async function GET(
   _request: NextRequest,

@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { CATALOG } from "@/constants/catalog"
+import { DECORATOR } from "@/constants/decorator"
 import type {
   PublicDecorator,
   PublicDecoratorCollection,
@@ -219,7 +220,7 @@ describe("rendu", () => {
     // Le panneau : la recherche et le tri, sans bouton ni liste des styles.
     expect(searchField()).toHaveAttribute("type", "search")
     expect(searchField()).toHaveValue("")
-    expect(sortSelect()).toHaveTextContent("Ordre alphabétique")
+    expect(sortSelect()).toHaveTextContent("Plus récents")
     expect(within(panel()).queryAllByRole("combobox")).toHaveLength(1)
     expect(within(panel()).queryByRole("button")).not.toBeInTheDocument()
   })
@@ -252,7 +253,7 @@ describe("rendu", () => {
     expect(document.querySelector("article img")).toBeNull()
   })
 
-  test("la première demande : la taille de page et le tri par défaut (nom, de A à Z), vers la route sans coordonnées", async () => {
+  test("la première demande : la taille de page et le tri par défaut (les plus récents), vers la route sans coordonnées", async () => {
     const fetchMock = stubRoute(() =>
       Response.json(catalogPage([decorator("a")]))
     )
@@ -263,8 +264,8 @@ describe("rendu", () => {
       {
         path: "/api/v1/decorators/catalog",
         pageSize: "12",
-        orderBy: "lastName",
-        orderDirection: "asc",
+        orderBy: "createdAt",
+        orderDirection: "desc",
         page: "1",
       },
     ])
@@ -447,6 +448,7 @@ describe("fenêtre d'un décorateur", () => {
     overrides: Partial<PublicDecoratorDetail> = {}
   ): PublicDecoratorDetail => ({
     ...decorator(id),
+    works: [],
     phone: "555-2901",
     email: "rose@mail.fb",
     experience: "Confirmé",
@@ -635,6 +637,69 @@ describe("fenêtre d'un décorateur", () => {
     )
   })
 
+  const worksOf = (...ids: string[]) =>
+    ids.map((id) => ({ id, url: `/api/v1/media?key=${id}.jpg` }))
+
+  const openDetail = async (works: PublicDecoratorDetail["works"]) => {
+    stubRoute(
+      () => Response.json(catalogPage([decorator("a")])),
+      (id) => Response.json(detailOf(id, { works }))
+    )
+    renderPage()
+    await screen.findByText("Rose a")
+    openCard("Rose a")
+    const dialog = await screen.findByRole("dialog", { name: "Rose a" })
+    return {
+      dialog,
+      button: await within(dialog).findByRole("button", { name: DETAIL.works }),
+    }
+  }
+
+  test("sans réalisation, « Voir les réalisations » est grisé", async () => {
+    const { button } = await openDetail([])
+
+    expect(button).toBeDisabled()
+  })
+
+  test("« Voir les réalisations » ouvre la fiche en lecture seule : les images, sans ajout ni gestion", async () => {
+    const { button } = await openDetail(worksOf("un", "deux"))
+
+    fireEvent.click(button)
+
+    const dialog = await screen.findByRole("dialog", { name: "Rose a" })
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole("button", { name: DETAIL.backToProfile })
+      ).toBeInTheDocument()
+    )
+    expect(
+      within(dialog).getByRole("button", {
+        name: DECORATOR.works.tile(2, 2),
+      })
+    ).toBeInTheDocument()
+    expect(
+      within(dialog).queryByRole("button", {
+        name: DECORATOR.works.manage.open,
+      })
+    ).not.toBeInTheDocument()
+    expect(
+      within(dialog).queryByRole("button", { name: DETAIL.copyPhone })
+    ).not.toBeInTheDocument()
+  })
+
+  test("la flèche ramène à la fiche du décorateur", async () => {
+    const { button } = await openDetail(worksOf("un"))
+    fireEvent.click(button)
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: DETAIL.backToProfile })
+    )
+
+    expect(
+      await screen.findByRole("button", { name: DETAIL.copyPhone })
+    ).toBeInTheDocument()
+  })
+
   test("sans photo, les initiales tiennent lieu de portrait", async () => {
     stubRoute(
       () => Response.json(catalogPage([decorator("a", { photoUrl: null })])),
@@ -712,25 +777,25 @@ describe("recherche et tri", () => {
     const { onUrlUpdate } = renderPage()
     await screen.findByText("Rose a")
 
-    await chooseSort("Plus récents")
+    await chooseSort("Ordre alphabétique")
     // Bien avant les 500 ms de la recherche.
     await waitFor(
       () =>
         expect(catalogCalls(fetchMock).at(-1)).toMatchObject({
-          orderBy: "createdAt",
-          orderDirection: "desc",
+          orderBy: "lastName",
+          orderDirection: "asc",
         }),
       { timeout: 200 }
     )
     expect(onUrlUpdate).toHaveBeenLastCalledWith(
-      "?orderBy=createdAt&orderDirection=desc"
+      "?orderBy=lastName&orderDirection=asc"
     )
-    expect(sortSelect()).toHaveTextContent("Plus récents")
+    expect(sortSelect()).toHaveTextContent("Ordre alphabétique")
   })
 
   test.each([
-    ["Ordre alphabétique inversé", "?orderDirection=desc", "lastName", "desc"],
-    ["Plus anciens", "?orderBy=createdAt", "createdAt", "asc"],
+    ["Plus anciens", "?orderDirection=asc", "createdAt", "asc"],
+    ["Ordre alphabétique inversé", "?orderBy=lastName", "lastName", "desc"],
   ])(
     "« %s » : seules les valeurs hors défaut s'écrivent dans l'URL (%s)",
     async (option, url, orderBy, orderDirection) => {
@@ -751,15 +816,15 @@ describe("recherche et tri", () => {
     }
   )
 
-  test("revenir à « Ordre alphabétique » retire le tri de l'URL", async () => {
+  test("revenir à « Plus récents » retire le tri de l'URL", async () => {
     stubRoute(() => Response.json(catalogPage([decorator("a")])))
     const { onUrlUpdate } = renderPage({
-      searchParams: "?orderBy=createdAt&orderDirection=desc",
+      searchParams: "?orderBy=lastName&orderDirection=asc",
     })
     await screen.findByText("Rose a")
-    expect(sortSelect()).toHaveTextContent("Plus récents")
+    expect(sortSelect()).toHaveTextContent("Ordre alphabétique")
 
-    await chooseSort("Ordre alphabétique")
+    await chooseSort("Plus récents")
     await waitFor(() => expect(onUrlUpdate).toHaveBeenLastCalledWith(""))
   })
 
@@ -821,10 +886,10 @@ describe("recherche et tri", () => {
     renderPage({ searchParams: "?orderBy=phone&orderDirection=haut" })
     await screen.findByText("Rose a")
 
-    expect(sortSelect()).toHaveTextContent("Ordre alphabétique")
+    expect(sortSelect()).toHaveTextContent("Plus récents")
     expect(catalogCalls(fetchMock).at(-1)).toMatchObject({
-      orderBy: "lastName",
-      orderDirection: "asc",
+      orderBy: "createdAt",
+      orderDirection: "desc",
     })
   })
 })
@@ -842,8 +907,8 @@ describe("préchargement serveur", () => {
 
     expect(serverCatalog).toHaveBeenCalledWith({
       pageSize: 12,
-      orderBy: "lastName",
-      orderDirection: "asc",
+      orderBy: "createdAt",
+      orderDirection: "desc",
       page: 1,
     })
     expect(DecoratorsServicesImpl.collections).not.toHaveBeenCalled()

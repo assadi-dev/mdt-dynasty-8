@@ -57,8 +57,8 @@ export const DecoratorSchema = z.object({
 export type Decorator = z.infer<typeof DecoratorSchema>
 
 // Une réalisation, telle qu'elle circule dans l'app. Son `id` est celui du **média** (table `medias`).
-// `position` : le rang d'affichage, 1 = en premier. `url` : `/api/v1/media?key=…`, qui exige une session (les
-// réalisations ne sont pas publiques).
+// `position` : le rang d'affichage, 1 = en premier. `url` : `/api/v1/media?key=…`, lisible sans compte (la page
+// publique `/decorators` les montre, cf. `isPublicWork`).
 export const DecoratorWorkSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -115,7 +115,11 @@ export type PublicDecoratorCollection = z.infer<
 // les gardait hors du catalogue). Les textes absents reviennent vides (`""`). **Lue à la demande, un décorateur à la fois**
 // (`GET /api/v1/decorator/[id]/catalog`) : les listes (accueil, grille, HTML préchargé) restent en `PublicDecorator`, sans
 // coordonnées, et la recherche publique ne les cherche toujours pas.
+//
+// `works` : ses réalisations, dans l'ordre, pour la fenêtre « Voir les réalisations » (demandé le 20/12/2026) : un id et
+// une adresse, jamais le nom d'origine du fichier.
 export const PublicDecoratorDetailSchema = PublicDecoratorSchema.extend({
+  works: z.array(DecoratorWorkSchema.pick({ id: true, url: true })),
   phone: z.string(),
   email: z.string(),
   experience: z.string(),
@@ -136,12 +140,12 @@ export const DECORATOR_SEARCH_MAX_LENGTH = SEARCH_MAX_LENGTH
 // Les tris que la page publique propose : le nom de famille (départagé par le prénom, puis l'id) et la date d'inscription.
 export const CATALOG_DECORATOR_SORT_FIELDS = ["lastName", "createdAt"] as const
 
-// Le tri par défaut de la page publique : par nom, de A à Z (« Ordre alphabétique »).
-export const DEFAULT_CATALOG_DECORATOR_ORDER_BY = "lastName"
-export const DEFAULT_CATALOG_DECORATOR_ORDER_DIRECTION = "asc"
+// Le tri par défaut de la page publique : les derniers inscrits d'abord (« Plus récents », demandé le 20/12/2026).
+export const DEFAULT_CATALOG_DECORATOR_ORDER_BY = "createdAt"
+export const DEFAULT_CATALOG_DECORATOR_ORDER_DIRECTION = "desc"
 
 // La liste du catalogue public : la pagination commune, la recherche et le tri sur une liste fermée de colonnes
-// (`CATALOG_DECORATOR_SORT_FIELDS`), par défaut le nom de A à Z. **La recherche ne porte que sur le prénom, le nom et le type
+// (`CATALOG_DECORATOR_SORT_FIELDS`), par défaut les plus récents. **La recherche ne porte que sur le prénom, le nom et le type
 // de décoration** (le repository, `findCatalogPage`) : ni le téléphone, ni l'email, ni l'expérience, qu'un visiteur ne doit
 // pas pouvoir deviner à force d'essais. Aucun filtre ; un paramètre inconnu est retiré par le schéma.
 export const listCatalogDecoratorsSchema = createCollectionQuerySchema({

@@ -7,7 +7,7 @@ import { DecoratorsServicesImpl } from "@/features/decorators/services"
 // GET /api/v1/decorators/catalog?page&pageSize&search&orderBy=lastName|createdAt&orderDirection=asc|desc
 // **Publique** (aucune session) : la page `/decorators` du catalogue, en projection publique
 // `{ id, firstName, lastName, decorationType, photoUrl }` — sans téléphone ni email. `search` ne cherche que dans le prénom,
-// le nom et le type de décoration ; tri par défaut : le nom, de A à Z. Une valeur invalide répond 400. Réponse 200 :
+// le nom et le type de décoration ; tri par défaut : les plus récents. Une valeur invalide répond 400. Réponse 200 :
 // `Paginated<PublicDecorator>`.
 export async function GET(request: NextRequest) {
   try {

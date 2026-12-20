@@ -30,7 +30,7 @@ vi.mock("@/features/property-photos/services", () => ({
   PropertyPhotosServicesImpl: { isPublic: vi.fn() },
 }))
 vi.mock("@/features/decorators/services", () => ({
-  DecoratorsServicesImpl: { isPublicPhoto: vi.fn() },
+  DecoratorsServicesImpl: { isPublicPhoto: vi.fn(), isPublicWork: vi.fn() },
 }))
 vi.mock("@/features/storage/services", () => ({
   StorageServicesImpl: {
@@ -331,10 +331,25 @@ describe("getFileByKey", () => {
       expect(decorators.isPublicPhoto).toHaveBeenCalledWith("media-id")
     })
 
+    test("la réalisation d'un décorateur se lit : la page publique la montre", async () => {
+      read.findByKey.mockResolvedValue(row)
+      propertyPhotos.isPublic.mockResolvedValue(false)
+      decorators.isPublicPhoto.mockResolvedValue(false)
+      decorators.isPublicWork.mockResolvedValue(true)
+      storage.read.mockResolvedValue(file)
+
+      expect(await MediasServicesImpl.getFileByKey({ key: row.key })).toEqual({
+        media,
+        file,
+      })
+      expect(decorators.isPublicWork).toHaveBeenCalledWith("media-id")
+    })
+
     test("un fichier qui n'est pas public (photo d'employé, bien hors ligne, document) : UnauthenticatedError, le stockage n'est pas lu", async () => {
       read.findByKey.mockResolvedValue(row)
       propertyPhotos.isPublic.mockResolvedValue(false)
       decorators.isPublicPhoto.mockResolvedValue(false)
+      decorators.isPublicWork.mockResolvedValue(false)
 
       await expect(
         MediasServicesImpl.getFileByKey({ key: row.key })

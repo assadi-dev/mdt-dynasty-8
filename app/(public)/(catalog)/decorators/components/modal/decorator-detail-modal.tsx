@@ -1,6 +1,13 @@
 "use client"
 
-import { AwardIcon, ClockIcon, MailIcon, PhoneIcon, XIcon } from "lucide-react"
+import {
+  AwardIcon,
+  ClockIcon,
+  ImagesIcon,
+  MailIcon,
+  PhoneIcon,
+  XIcon,
+} from "lucide-react"
 import { useState } from "react"
 
 import {
@@ -19,9 +26,11 @@ import { MODAL } from "@/constants/modal"
 import { NotFound } from "@/core/http/http-errors"
 import type { PublicDecorator } from "@/features/decorators/dto/schema"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
+import { useModalController } from "@/hooks/use-modal-controller"
 import { toFullName, toInitials } from "@/lib/full-name"
 
 import { useFetchCatalogDecorator } from "../../hooks/use-fetch-catalog-decorator"
+import { catalogWorksWindow } from "./decorator-works-modal"
 
 const TEXTS = CATALOG.decoratorsPage.detail
 
@@ -67,6 +76,16 @@ function DecoratorPortrait({ decorator }: { decorator: PublicDecorator }) {
   )
 }
 
+// Les réglages de la fenêtre d'un décorateur, pour `useModalController().open()`. Largeur `md` (448 px) ; le portrait
+// remplit le haut jusqu'aux bords (pas de marge), et la fenêtre défile si l'écran est trop court pour la fiche.
+export function decoratorDetailWindow(decorator: PublicDecorator) {
+  return {
+    size: "md" as const,
+    components: <DecoratorDetailModal decorator={decorator} />,
+    contentClassName: "max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto p-0",
+  }
+}
+
 // La fenêtre d'un décorateur de la page publique `/decorators`, ouverte au clic sur sa carte : son portrait en grand (nom
 // « Prénom Nom » en Cormorant, style en italique or, comme sa carte), puis ses coordonnées (téléphone, email, copiables) et
 // son savoir-faire (expérience, temps de création moyen). Les sections sont celles du panneau de la page Décorateurs du
@@ -82,6 +101,7 @@ export function DecoratorDetailModal({
   decorator: PublicDecorator
 }) {
   const copy = useCopyToClipboard()
+  const { open } = useModalController()
   const { data, error, isError, refetch } = useFetchCatalogDecorator(
     decorator.id
   )
@@ -159,6 +179,25 @@ export function DecoratorDetailModal({
               noValue={TEXTS.noValue}
             />
           </DetailSection>
+          <div className="border-t border-foreground/12 px-[18px] py-4">
+            {/* Grisé sans réalisation : il n'y a rien à ouvrir. */}
+            <Button
+              type="button"
+              variant={data.works.length > 0 ? "default" : "secondary"}
+              disabled={data.works.length === 0}
+              onClick={() =>
+                open(
+                  catalogWorksWindow(decorator, () =>
+                    open(decoratorDetailWindow(decorator))
+                  )
+                )
+              }
+              className="w-full"
+            >
+              <ImagesIcon aria-hidden="true" />
+              {TEXTS.works}
+            </Button>
+          </div>
         </>
       ) : isError ? (
         <div

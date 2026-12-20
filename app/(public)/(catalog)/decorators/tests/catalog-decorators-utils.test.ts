@@ -68,10 +68,10 @@ describe("nextCatalogPage", () => {
 })
 
 describe("l'état d'URL (`loadCatalogDecoratorsSearchParams`, les parseurs du serveur et du navigateur)", () => {
-  test("sans paramètre : recherche vide, nom de A à Z", async () => {
+  test("sans paramètre : recherche vide, les plus récents", async () => {
     expect(
       await loadCatalogDecoratorsSearchParams(Promise.resolve({}))
-    ).toEqual({ search: "", orderBy: "lastName", orderDirection: "asc" })
+    ).toEqual({ search: "", orderBy: "createdAt", orderDirection: "desc" })
   })
 
   test("relit la recherche et le tri", async () => {
@@ -91,7 +91,7 @@ describe("l'état d'URL (`loadCatalogDecoratorsSearchParams`, les parseurs du se
       await loadCatalogDecoratorsSearchParams(
         Promise.resolve({ orderBy: "phone", orderDirection: "haut" })
       )
-    ).toMatchObject({ orderBy: "lastName", orderDirection: "asc" })
+    ).toMatchObject({ orderBy: "createdAt", orderDirection: "desc" })
   })
 })
 
@@ -129,17 +129,17 @@ describe("toCatalogDecoratorsQuery", () => {
 })
 
 describe("le tri", () => {
-  test("quatre choix, « Ordre alphabétique » d'abord et par défaut", () => {
+  test("quatre choix, « Plus récents » d'abord et par défaut", () => {
     expect(CATALOG_DECORATOR_SORT_KEYS).toEqual([
-      "alphabetical",
-      "alphabeticalReverse",
       "recent",
       "oldest",
+      "alphabetical",
+      "alphabeticalReverse",
     ])
-    expect(DEFAULT_CATALOG_DECORATOR_SORT).toBe("alphabetical")
-    expect(CATALOG_DECORATOR_SORTS.alphabetical).toEqual({
-      orderBy: "lastName",
-      orderDirection: "asc",
+    expect(DEFAULT_CATALOG_DECORATOR_SORT).toBe("recent")
+    expect(CATALOG_DECORATOR_SORTS.recent).toEqual({
+      orderBy: "createdAt",
+      orderDirection: "desc",
     })
   })
 

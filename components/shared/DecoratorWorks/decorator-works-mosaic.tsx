@@ -11,9 +11,10 @@ import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DECORATOR } from "@/constants/decorator"
 import { NotFound } from "@/core/http/http-errors"
-import type { DecoratorWork } from "@/features/decorators/dto/schema"
 import { useViewerOverModal } from "@/hooks/use-viewer-over-modal"
 import { EASE_OUT } from "@/lib/animation"
+
+import type { WorkImage } from "./types"
 
 // La visionneuse plein écran (image entière, précédente / suivante, zoom), chargée à la première ouverture.
 const PhotoSlider = dynamic(
@@ -44,7 +45,7 @@ export function DecoratorWorksMosaic({
   onAdd,
 }: {
   // `undefined` tant que la lecture n'a pas répondu.
-  works?: DecoratorWork[]
+  works?: WorkImage[]
   // Le nombre connu de la liste : autant de cases grises pendant le chargement.
   expectedCount: number
   error: Error | null
