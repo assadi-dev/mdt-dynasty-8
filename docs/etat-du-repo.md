@@ -41,7 +41,7 @@
   `NEXT_PUBLIC_USE_DECORATORS_MOCK=true`) lit la liste et supprime (ligne, panneau, sélection) ; l'ajout et la
   modification (une seule fenêtre en trois étapes, recadrage de la photo avec aperçu) et « Changer la photo »
   (fenêtre dédiée) sont faits — trame validée :
-  `maquette/decisions/bo-decorateurs.md`, cf. `decisions/decorateurs.md`. Réalisations (20/12/2026, lot A sur 6) : table `decorator_works` (migration `0039`), `listWorks` / `replaceWorks` et `worksCount` ; ni routes, ni écran, ni effacement à la suppression d'un décorateur — `docs/plan-realisations-decorateurs.md`.
+  `maquette/decisions/bo-decorateurs.md`, cf. `decisions/decorateurs.md`. Réalisations (20/12/2026, lots A et B sur 6) : table `decorator_works` (migration `0039`), `listWorks` / `replaceWorks`, `worksCount`, fichiers effacés à la suppression d'un décorateur ; ni routes ni écran — `docs/plan-realisations-decorateurs.md`.
 - Feature `client-documents` en place (10/11/2026) : table `client_documents` (migrations `0030` et `0031`, titre et description nullable), la vue
   `clients_with_counts` compte `documentCount` ; routes `GET /api/v1/client/[id]/documents`, `POST …/document` (un fichier : PNG, JPG, WebP, AVIF,
   PDF, 5 Mo, sans recadrage) et `DELETE …/document/[documentId]` (`client:read` / `client:update-documents`). L'onglet Documents de la fiche `/dashboard/clients/[id]`

@@ -251,8 +251,8 @@ Restant, hors mouvement : la 1ʳᵉ photo, au-dessus de la ligne de flottaison, 
 
 ## Réalisations (20/12/2026)
 
-Les images des chantiers d'un décorateur. Plan et lots : `docs/plan-realisations-decorateurs.md`. Le **lot A** (table et
-métier) est fait ; ni route, ni écran, ni effacement à la suppression du décorateur pour l'instant.
+Les images des chantiers d'un décorateur. Plan et lots : `docs/plan-realisations-decorateurs.md`. Les **lots A** (table et
+métier) et **B** (effacement à la suppression) sont faits ; ni route ni écran pour l'instant.
 
 - **Table `decorator_works`** (migration `0039`) : liaison ordonnée vers `medias`, `media_id` unique, **sans
   `deletedAt`** : retirer une réalisation l'efface du stockage, sans restauration (demandé ainsi).
@@ -267,10 +267,15 @@ métier) est fait ; ni route, ni écran, ni effacement à la suppression du déc
   ligne reste, rien n'est ajouté ni réordonné, et l'appel lève `BadGateway` : il se rejoue.
 - **`worksCount`** dans `Decorator` (sous-requête ; donc public comme `collections`), absent des projections publiques.
 - **Journal** : `decorator.updated`, champ « Réalisations » (ajoutées, retirées). Un réordonnancement n'écrit rien.
+- **Suppression d'un décorateur** (`delete`, `deleteMany`) : ses fichiers sont effacés **d'abord**. S'il en reste un
+  (stockage en panne), le décorateur **n'est pas supprimé** (`BadGateway`, ou `fail` avec sa raison) : on rejoue. Sans
+  cela, des fichiers resteraient sans personne pour les retirer. Ce qui est déjà détruit est tracé ; la ligne
+  `decorator.deleted` garde le nom des images. La photo de profil, elle, reste (seules les réalisations étaient
+  demandées).
 
 ## À faire
 
-- Réalisations, lot B : `delete` / `deleteMany` effacent d'abord les fichiers. Puis routes, écran (lots C à F).
+- Réalisations : routes puis écran (lots C à F).
 - Brancher le recadrage sur la page Employés et « Mon profil » (`recadrage-photo.md`).
 - Comparer `/decorators` à sa trame quand le MCP pencil reviendra.
 - `pnpm db:migrate` pour créer les tables (`decorators`, `decorator_works`).
