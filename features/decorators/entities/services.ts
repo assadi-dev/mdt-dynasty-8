@@ -61,7 +61,9 @@ export type DecoratorsServices = {
     id: string,
     dto: ReplaceDecoratorWorksDto
   ): Promise<DecoratorWork[]>
-  // `decorator:delete`. Suppression douce. Lève NotFound.
+  // `decorator:delete`. Suppression douce du décorateur ; ses réalisations, elles, sont d'abord **effacées
+  // définitivement** du stockage. Lève NotFound, ou BadGateway si une image n'a pas pu être effacée (le décorateur
+  // est gardé, l'action se rejoue).
   delete(id: string): Promise<void>
   // `decorator:delete`. Suppression douce de plusieurs décorateurs, résultat décorateur par décorateur : un
   // identifiant inconnu ou déjà supprimé est en `fail` avec sa raison, sans faire échouer les autres. Ne lève

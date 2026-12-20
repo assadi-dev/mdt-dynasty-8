@@ -125,6 +125,8 @@ const image = (id: string, mimetype = "image/webp") =>
 beforeEach(() => {
   vi.resetAllMocks()
   accounts.requirePermission.mockResolvedValue({} as never)
+  // Sans réalisation, sauf mention contraire.
+  read.findWorks.mockResolvedValue([])
 })
 
 // Chaque méthode réservée refuse avant de lire, d'écrire ou même de valider l'entrée.
@@ -1332,5 +1334,211 @@ describe("replaceWorks", () => {
     await expect(replace([])).resolves.toEqual([])
     expect(error).toHaveBeenCalled()
     error.mockRestore()
+  })
+})
+
+// La suppression d'un décorateur efface d'abord ses réalisations du stockage.
+describe("suppression d'un décorateur et ses réalisations", () => {
+  const worksOf = (decoratorId: string, ...ids: string[]): DecoratorWorkRow[] =>
+    ids.map((id, index) => ({ ...work(id, index + 1), decoratorId }))
+
+  const rowOf = (id: string): DecoratorRow => ({
+    ...row,
+    decorator: { ...saved, id },
+  })
+
+  // Le stockage garde les fichiers dont la clé est donnée, et retire les autres.
+  const storageKeeps = (...ids: string[]) => {
+    const kept = new Set(ids.map(workKey))
+    storage.removeMany.mockImplementation(async (keys) => ({
+      success: (keys as string[]).filter((key) => !kept.has(key)),
+      fail: (keys as string[])
+        .filter((key) => kept.has(key))
+        .map((id) => ({ id, reason: "boom" })),
+    }))
+  }
+
+  beforeEach(() => {
+    accounts.requirePermission.mockResolvedValue({
+      employeeId: "emp-1",
+    } as never)
+    medias.getById.mockImplementation(async (id) => image(id))
+    storageKeeps()
+  })
+
+  describe("delete", () => {
+    beforeEach(() => {
+      read.findByIds.mockResolvedValue([row])
+      write.delete.mockResolvedValue(true)
+    })
+
+    test("efface les fichiers et leurs lignes avant de supprimer le décorateur", async () => {
+      read.findWorks.mockResolvedValue(worksOf("decorator-id", "a", "b"))
+
+      await DecoratorsServicesImpl.delete("decorator-id")
+
+      expect(storage.removeMany).toHaveBeenCalledWith([
+        workKey("a"),
+        workKey("b"),
+      ])
+      expect(write.deleteWorks).toHaveBeenCalledWith(["a", "b"])
+      expect(medias.deleteManyByKeys).toHaveBeenCalledWith({
+        keys: [workKey("a"), workKey("b")],
+      })
+      expect(storage.removeMany.mock.invocationCallOrder[0]).toBeLessThan(
+        write.delete.mock.invocationCallOrder[0]
+      )
+      expect(write.delete).toHaveBeenCalledWith("decorator-id")
+    })
+
+    test("l'instantané du journal garde le nom des réalisations", async () => {
+      read.findWorks.mockResolvedValue(worksOf("decorator-id", "a"))
+
+      await DecoratorsServicesImpl.delete("decorator-id")
+
+      expect(audit.record.mock.calls[0][0].data?.snapshot).toMatchObject({
+        works: [{ id: "a", name: "a.jpg" }],
+      })
+    })
+
+    test("sans réalisation, le stockage n'est pas appelé", async () => {
+      await DecoratorsServicesImpl.delete("decorator-id")
+      expect(storage.removeMany).not.toHaveBeenCalled()
+      expect(write.delete).toHaveBeenCalled()
+    })
+
+    test("un fichier que le stockage garde : BadGateway, le décorateur reste, ce qui est détruit est tracé", async () => {
+      read.findWorks.mockResolvedValue(worksOf("decorator-id", "a", "b"))
+      storageKeeps("b")
+
+      await expect(
+        DecoratorsServicesImpl.delete("decorator-id")
+      ).rejects.toBeInstanceOf(BadGateway)
+
+      expect(write.delete).not.toHaveBeenCalled()
+      expect(write.deleteWorks).toHaveBeenCalledWith(["a"])
+      expect(audit.record).toHaveBeenCalledTimes(1)
+      expect(audit.record.mock.calls[0][0]).toMatchObject({
+        action: "decorator.updated",
+        data: {
+          changes: [
+            {
+              field: "works",
+              added: [],
+              removed: [{ id: "a", name: "a.jpg" }],
+            },
+          ],
+        },
+      })
+    })
+
+    test("stockage injoignable : rien n'est supprimé ni écrit au journal", async () => {
+      read.findWorks.mockResolvedValue(worksOf("decorator-id", "a"))
+      storageKeeps("a")
+
+      await expect(
+        DecoratorsServicesImpl.delete("decorator-id")
+      ).rejects.toBeInstanceOf(BadGateway)
+
+      expect(write.delete).not.toHaveBeenCalled()
+      expect(write.deleteWorks).not.toHaveBeenCalled()
+      expect(medias.deleteManyByKeys).not.toHaveBeenCalled()
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+
+    test("la lecture des réalisations qui échoue empêche la suppression", async () => {
+      read.findWorks.mockRejectedValue(new Error("boom"))
+      await expect(
+        DecoratorsServicesImpl.delete("decorator-id")
+      ).rejects.toThrow("boom")
+      expect(write.delete).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("deleteMany", () => {
+    beforeEach(() => {
+      read.findByIds.mockResolvedValue([rowOf("a"), rowOf("b"), rowOf("c")])
+      write.deleteMany.mockImplementation(async (ids) => ids)
+    })
+
+    test("un seul effacement pour toute la sélection, avant la suppression", async () => {
+      read.findWorks.mockResolvedValue([
+        ...worksOf("a", "a1", "a2"),
+        ...worksOf("b", "b1"),
+      ])
+
+      const result = await DecoratorsServicesImpl.deleteMany({
+        ids: ["a", "b", "c"],
+      })
+
+      expect(result).toEqual({ success: ["a", "b", "c"], fail: [] })
+      expect(read.findWorks).toHaveBeenCalledWith(["a", "b", "c"])
+      expect(storage.removeMany).toHaveBeenCalledTimes(1)
+      expect(storage.removeMany).toHaveBeenCalledWith(
+        ["a1", "a2", "b1"].map(workKey)
+      )
+      expect(storage.removeMany.mock.invocationCallOrder[0]).toBeLessThan(
+        write.deleteMany.mock.invocationCallOrder[0]
+      )
+    })
+
+    test("un décorateur dont un fichier reste est en `fail` et gardé, les autres sont supprimés", async () => {
+      read.findWorks.mockResolvedValue([
+        ...worksOf("a", "a1", "a2"),
+        ...worksOf("b", "b1"),
+      ])
+      storageKeeps("a2")
+
+      const result = await DecoratorsServicesImpl.deleteMany({
+        ids: ["a", "b", "c"],
+      })
+
+      expect(result).toEqual({
+        success: ["b", "c"],
+        fail: [
+          {
+            id: "a",
+            reason: "Ses réalisations n'ont pas pu être effacées : réessayez.",
+          },
+        ],
+      })
+      expect(write.deleteMany).toHaveBeenCalledWith(["b", "c"])
+      expect(write.deleteWorks).toHaveBeenCalledWith(["a1", "b1"])
+      // Les supprimés en un lot ; celui qui est gardé, à part : une image de moins.
+      expect(
+        audit.recordMany.mock.calls[0][0].map((event) => event.targetId)
+      ).toEqual(["b", "c"])
+      expect(audit.record).toHaveBeenCalledTimes(1)
+      expect(audit.record.mock.calls[0][0]).toMatchObject({
+        action: "decorator.updated",
+        targetId: "a",
+        data: {
+          changes: [{ removed: [{ id: "a1", name: "a1.jpg" }] }],
+        },
+      })
+    })
+
+    test("tous bloqués : aucune suppression demandée à la base", async () => {
+      read.findWorks.mockResolvedValue(worksOf("a", "a1"))
+      storageKeeps("a1")
+
+      const result = await DecoratorsServicesImpl.deleteMany({ ids: ["a"] })
+
+      expect(result.success).toEqual([])
+      expect(write.deleteMany).not.toHaveBeenCalled()
+      expect(audit.recordMany).not.toHaveBeenCalled()
+      expect(audit.record).not.toHaveBeenCalled()
+    })
+
+    test("plus de 100 fichiers : les lignes `medias` partent par lots de 100", async () => {
+      const ids = Array.from({ length: 250 }, (_, index) => `m${index}`)
+      read.findWorks.mockResolvedValue(worksOf("a", ...ids))
+
+      await DecoratorsServicesImpl.deleteMany({ ids: ["a"] })
+
+      expect(
+        medias.deleteManyByKeys.mock.calls.map(([dto]) => dto.keys.length)
+      ).toEqual([100, 100, 50])
+    })
   })
 })
