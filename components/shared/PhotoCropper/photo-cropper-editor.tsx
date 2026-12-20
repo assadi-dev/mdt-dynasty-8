@@ -75,6 +75,7 @@ export function PhotoCropperEditor({
     previewRef,
     aspectRatio,
     updatePreview,
+    restore,
     rotate,
     zoomIn,
     zoomOut,
@@ -120,7 +121,10 @@ export function PhotoCropperEditor({
             ref={cropperRef}
             src={source.url}
             onUpdate={updatePreview}
-            onReady={updatePreview}
+            onReady={(cropper) => {
+              restore(cropper)
+              updatePreview(cropper)
+            }}
             stencilProps={{
               aspectRatio,
               grid: true,
@@ -138,8 +142,7 @@ export function PhotoCropperEditor({
 
       <div className="flex items-center justify-between gap-3 text-xs">
         <span className="min-w-0 truncate text-muted-foreground">
-          {T.file} :{" "}
-          <span className="text-fg-2">{source.file.name}</span>
+          {T.file} : <span className="text-fg-2">{source.file.name}</span>
         </span>
         <Button
           type="button"

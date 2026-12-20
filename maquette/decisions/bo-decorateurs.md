@@ -65,6 +65,9 @@ comme pour Employés.
 
 ## Formulaire en étapes (`decorateurs-formulaire.html`)
 
+**Ajout du 20/12/2026, hors maquette** : une **4ᵉ étape « Réalisations »** (dépôt et ordre des images) et une fenêtre à
+hauteur fixe (640 px). Détail : `decisions/decorateurs.md`.
+
 Fenêtre de 600 px, `disablePointerDismissal`, mêmes pastilles numérotées sans libellé que l'ajout d'un employé
 (`FormStepper`, partagé avec Employés) ; pas d'« Annuler » (la croix ferme) ; « Suivant » valide l'étape, « Retour » revient
 sans rien perdre. En-tête : médaillon `user-plus`, « Ajouter un décorateur », « Sa fiche apparaît dans la liste

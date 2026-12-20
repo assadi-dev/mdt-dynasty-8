@@ -19,27 +19,34 @@ import {
   DecoratorProfileFields,
 } from "./decorator-form-fields"
 import { DecoratorPhotoStep } from "./decorator-photo-step"
+import { DecoratorWorksStep } from "./decorator-works-step"
 
 // Marge du conteneur des étapes : le halo de focus des champs n'est pas rogné sur les bords.
 const STEP_INSET = 4
 
 // Formulaire « Ajouter un décorateur » (sans `decorator`) et « Modifier la fiche » (avec), maquette
-// `decorateurs-formulaire.html`, en trois étapes repérées par des pastilles sans libellé :
+// `decorateurs-formulaire.html`, en quatre étapes repérées par des pastilles sans libellé :
 //  1. identité et contact : nom, prénom, téléphone, email ;
 //  2. profil de décoration : expérience, temps de création moyen, type de décoration ;
-//  3. photo, facultative : dépôt, recadrage 3:4 avec aperçu. « Ajouter le décorateur » reste actif sans photo.
+//  3. photo, facultative : dépôt, recadrage 3:4 avec aperçu ;
+//  4. réalisations, facultatives, avec `decorator:update-works` (sinon trois étapes) : dépôt et ordre des images.
+// « Ajouter le décorateur » est sur la dernière étape et reste actif sans photo ni image.
 // « Suivant » valide l'étape avant d'avancer ; « Retour » revient sans rien perdre. Pas d'« Annuler » : la
 // croix de la fenêtre la ferme. En modification, le formulaire part de la fiche, toutes les pastilles mènent
 // directement à leur étape et le dernier bouton est « Enregistrer ». Sans `decorator:update` les champs sont en
 // lecture seule, sans `decorator:update-photo` l'étape Photo aussi (`abilities`, ignorés pour un ajout).
-// Pendant l'envoi, la fenêtre ne se ferme pas (`useModalLock`).
+// Pendant l'envoi, la fenêtre ne se ferme pas (`useModalLock`). La fenêtre est à hauteur fixe : les étapes défilent
+// si besoin, les boutons restent en bas.
 export function DecoratorForm({
   decorator,
   abilities,
   onSuccess,
 }: {
   decorator?: Decorator
-  abilities: Pick<DecoratorAbilities, "canUpdate" | "canUpdatePhoto">
+  abilities: Pick<
+    DecoratorAbilities,
+    "canUpdate" | "canUpdatePhoto" | "canUpdateWorks"
+  >
   onSuccess: () => void
 }) {
   const {
@@ -49,13 +56,18 @@ export function DecoratorForm({
     onSubmit,
     submit,
     photo,
+    works,
     currentPhotoUrl,
     isPhotoRemoved,
     removeCurrentPhoto,
     keepCurrentPhoto,
     isPending,
     serverError,
-  } = useDecoratorForm({ decorator, onSuccess })
+  } = useDecoratorForm({
+    decorator,
+    withWorks: abilities.canUpdateWorks,
+    onSuccess,
+  })
   useModalLock(isPending)
   // Le formulaire se secoue à chaque refus du serveur, comme celui de connexion.
   const shake = useShakeOnError<HTMLFormElement>(serverError)
@@ -85,6 +97,7 @@ export function DecoratorForm({
       onKeepCurrent={keepCurrentPhoto}
       disabled={photoDisabled}
     />,
+    <DecoratorWorksStep key="works" works={works} />,
   ]
 
   return (
@@ -92,23 +105,26 @@ export function DecoratorForm({
       ref={shake}
       onSubmit={onSubmit}
       noValidate
-      className="flex flex-col gap-5"
+      className="flex min-h-0 flex-1 flex-col gap-5"
     >
       <FormStepper
         label={DECORATOR.form.steps.label}
-        names={DECORATOR.form.steps.names}
+        names={DECORATOR.form.steps.names.slice(0, steps.count)}
         current={steps.current}
         reached={steps.reached}
         onSelect={steps.goTo}
       />
 
-      <StepTransition
-        stepKey={steps.current}
-        direction={steps.direction}
-        inset={STEP_INSET}
-      >
-        {stepContent[steps.current]}
-      </StepTransition>
+      {/* La marge compense celle de `StepTransition` : le halo de focus n'est pas rogné par le défilement. */}
+      <div className="-m-1 min-h-0 flex-1 overflow-y-auto p-1">
+        <StepTransition
+          stepKey={steps.current}
+          direction={steps.direction}
+          inset={STEP_INSET}
+        >
+          {stepContent[steps.current]}
+        </StepTransition>
+      </div>
 
       <ServerErrorAlert message={serverError} placement="below" />
 

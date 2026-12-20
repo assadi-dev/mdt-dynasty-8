@@ -31,7 +31,18 @@ export const DECORATOR = {
     editTitle: "Modifier la fiche",
     steps: {
       label: "Étapes du formulaire",
-      names: ["Identité et contact", "Profil de décoration", "Photo"],
+      names: [
+        "Identité et contact",
+        "Profil de décoration",
+        "Photo",
+        "Réalisations",
+      ],
+    },
+    // La 4ᵉ étape, pour qui a le droit de modifier les réalisations.
+    works: {
+      title: "Réalisations",
+      optional: "Facultatives",
+      hint: "La première image devient l'affiche de la fiche.",
     },
     lastName: "Nom",
     firstName: "Prénom",
@@ -187,6 +198,8 @@ export const DECORATOR = {
   },
   // Le toast d'une action multiple dont une partie seulement a réussi.
   partial: {
+    create:
+      "Décorateur ajouté, mais pas ses réalisations. Ajoutez-les depuis le menu de sa ligne.",
     deleteMany: "Certains décorateurs n'ont pas pu être supprimés.",
   },
   // La confirmation de suppression, pour un décorateur (menu de ligne, panneau) comme pour plusieurs

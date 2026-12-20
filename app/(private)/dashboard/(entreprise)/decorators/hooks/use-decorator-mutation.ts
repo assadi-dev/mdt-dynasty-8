@@ -37,30 +37,83 @@ async function savePhoto(id: string, photo: File | null) {
   return updateDecoratorPhotoApi(id, { photoId })
 }
 
+// Des réalisations à enregistrer : la liste voulue, dans l'ordre (les images déjà là, dont l'id est celui du média,
+// et les nouvelles), et `uploaded` (id local → média), qui garde ce qui est déjà écrit : après un échec, réessayer ne
+// le renvoie pas.
+export type WorksChanges = {
+  items: (LocalWork & { id: string })[]
+  uploaded: Map<string, string>
+}
+
+// Envoie les images encore sur l'appareil. Lève si l'une d'elles est refusée.
+async function sendPendingWorks({ items, uploaded }: WorksChanges) {
+  const pending = items.filter(
+    (work) => work.url?.startsWith("blob:") && !uploaded.has(work.id)
+  )
+  if (pending.length === 0) return
+  const outcomes = await uploadDecoratorWorksApi(pending)
+  outcomes.forEach((outcome, index) => {
+    if (outcome.ok) uploaded.set(pending[index].id, outcome.mediaId)
+  })
+  const failed = outcomes.filter((outcome) => !outcome.ok)
+  if (failed.length > 0) {
+    const reasons = new Set(failed.flatMap(({ reason }) => reason ?? []))
+    throw new BadRequest(
+      [...reasons].join(" ") || DECORATOR.works.manage.notSent
+    )
+  }
+}
+
+// La liste complète, une fois les images envoyées : ce qui n'y est plus est effacé.
+const saveWorks = (id: string, { items, uploaded }: WorksChanges) =>
+  replaceDecoratorWorksApi(id, {
+    mediaIds: items.map((work) => uploaded.get(work.id) ?? work.id),
+  })
+
 // Les actions d'écriture d'un décorateur. Chacune invalide les lectures qu'elle touche, et seulement
 // celles-là, puis notifie par un toast : `create`, `update`, `updatePhoto`, `updateWorks`, `remove` et `removeMany`.
 // La liste publique du catalogue n'a pas de clé ici : elle appartient à sa propre page.
 export function useDecoratorMutation() {
   const queryClient = useQueryClient()
 
-  // Un décorateur de plus : toutes les pages de la liste se rechargent (total compris). La photo, facultative,
-  // part d'abord vers le stockage et la fiche est créée avec son média, en une requête : si l'envoi échoue, rien
-  // n'est créé et le formulaire reste ouvert.
+  // Un décorateur de plus : toutes les pages de la liste se rechargent (total compris). Les images des réalisations et
+  // la photo, facultatives, partent d'abord vers le stockage, puis la fiche est créée avec son média : si un envoi
+  // échoue, rien n'est créé et le formulaire reste ouvert. La liste des réalisations se pose ensuite, sur la fiche
+  // créée : si elle seule échoue, le décorateur existe déjà (recommencer le créerait deux fois), la mutation réussit et
+  // le toast dit de les ajouter depuis sa ligne.
   const create = useMutation({
     mutationFn: async ({
       fields,
       photo,
+      works,
     }: {
       fields: Omit<CreateDecoratorDto, "photoId">
       // La photo recadrée ; absente : le décorateur n'a pas de photo.
       photo?: File
+      // Absentes : le décorateur n'a pas de réalisation.
+      works?: WorksChanges
     }) => {
+      if (works) await sendPendingWorks(works)
       const photoId = photo ? (await uploadDecoratorPhotoApi(photo)).id : null
-      return createDecoratorApi({ ...fields, photoId })
+      const decorator = await createDecoratorApi({ ...fields, photoId })
+      if (!works) return { decorator }
+      try {
+        await saveWorks(decorator.id, works)
+        return { decorator }
+      } catch (worksError) {
+        return { decorator, worksError }
+      }
     },
-    onSuccess: () => {
+    onSuccess: ({ worksError }) => {
       queryClient.invalidateQueries({ queryKey: DECORATORS.collection })
-      toast.success({ title: DECORATOR.success.create })
+      if (!worksError) {
+        toast.success({ title: DECORATOR.success.create })
+        return
+      }
+      toast.warning({
+        title: DECORATOR.partial.create,
+        description: userFacingMessage(worksError),
+      })
     },
     onError: (error: Error) =>
       toast.error({
@@ -69,31 +122,48 @@ export function useDecoratorMutation() {
       }),
   })
 
-  // La fiche et/ou la photo en une seule action : les champs modifiés partent d'abord (`PATCH /decorator/[id]`),
-  // puis la photo (envoi, puis `PATCH /decorator/[id]/photo`), un seul toast. Si la photo échoue, la fiche est
-  // déjà enregistrée, d'où l'invalidation aussi en cas d'échec (`onSettled`) : la liste ne doit pas montrer
-  // l'ancienne fiche.
+  // La fiche, la photo et les réalisations en une seule action, un seul toast. Les images nouvelles partent d'abord :
+  // si une est refusée, rien n'est modifié. Puis les champs (`PATCH /decorator/[id]`), la photo (envoi, puis
+  // `PATCH /decorator/[id]/photo`) et la liste des réalisations. Si une étape échoue, les précédentes sont
+  // enregistrées, d'où l'invalidation aussi en cas d'échec (`onSettled`) : la liste ne doit pas montrer l'ancienne
+  // fiche.
   const update = useMutation({
     mutationFn: async ({
       id,
       fields,
       photo,
+      works,
     }: {
       id: string
-      // Les champs de la fiche modifiés ; absent : seule la photo change.
+      // Les champs de la fiche modifiés ; absent : ils ne changent pas.
       fields?: UpdateDecoratorDto
       // `File` : une nouvelle photo (déjà recadrée) ; `null` : la retirer ; absent : elle ne change pas.
       photo?: File | null
+      // Absentes : les réalisations ne changent pas.
+      works?: WorksChanges
     }) => {
-      const updated = fields ? await updateDecoratorApi(id, fields) : null
-      return photo !== undefined ? savePhoto(id, photo) : updated
+      if (works) await sendPendingWorks(works)
+      let decorator = fields ? await updateDecoratorApi(id, fields) : null
+      if (photo !== undefined) decorator = await savePhoto(id, photo)
+      if (works) {
+        queryClient.setQueryData(
+          DECORATORS.works(id),
+          await saveWorks(id, works)
+        )
+      }
+      return decorator
     },
     onSuccess: () => toast.success({ title: DECORATOR.success.update }),
-    onError: (error: Error) =>
+    onError: (error: Error, { id, works }) => {
+      // Un retrait a pu aboutir en partie (stockage) : on relit.
+      if (works) {
+        queryClient.invalidateQueries({ queryKey: DECORATORS.works(id) })
+      }
       toast.error({
         title: DECORATOR.error.update,
         description: userFacingMessage(error),
-      }),
+      })
+    },
     onSettled: (_data, _error, { id }) => {
       queryClient.invalidateQueries({ queryKey: DECORATORS.collection })
       queryClient.invalidateQueries({ queryKey: DECORATORS.detail(id) })
@@ -117,8 +187,7 @@ export function useDecoratorMutation() {
       }),
   })
 
-  // Les réalisations : les images nouvelles partent d'abord, puis la liste complète est enregistrée. `uploaded`
-  // (id local → média) garde ce qui est déjà écrit : après un échec, réessayer ne le renvoie pas.
+  // Les réalisations seules (« Gérer les images ») : les images nouvelles partent d'abord, puis la liste complète.
   const updateWorks = useMutation({
     mutationFn: async ({
       id,
@@ -126,29 +195,12 @@ export function useDecoratorMutation() {
       uploaded,
     }: {
       id: string
-      // La liste voulue, dans l'ordre : les images déjà là (leur id est celui du média) et les nouvelles.
-      works: (LocalWork & { id: string })[]
-      uploaded: Map<string, string>
+      works: WorksChanges["items"]
+      uploaded: WorksChanges["uploaded"]
     }) => {
-      const pending = works.filter(
-        (work) => work.url?.startsWith("blob:") && !uploaded.has(work.id)
-      )
-      if (pending.length > 0) {
-        const outcomes = await uploadDecoratorWorksApi(pending)
-        outcomes.forEach((outcome, index) => {
-          if (outcome.ok) uploaded.set(pending[index].id, outcome.mediaId)
-        })
-        const failed = outcomes.filter((outcome) => !outcome.ok)
-        if (failed.length > 0) {
-          const reasons = new Set(failed.flatMap(({ reason }) => reason ?? []))
-          throw new BadRequest(
-            [...reasons].join(" ") || DECORATOR.works.manage.notSent
-          )
-        }
-      }
-      return replaceDecoratorWorksApi(id, {
-        mediaIds: works.map((work) => uploaded.get(work.id) ?? work.id),
-      })
+      const changes = { items: works, uploaded }
+      await sendPendingWorks(changes)
+      return saveWorks(id, changes)
     },
     onSuccess: (saved, { id }) => {
       // La fiche montre aussitôt la liste enregistrée.
