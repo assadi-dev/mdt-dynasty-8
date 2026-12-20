@@ -54,20 +54,17 @@ export function DecoratorWorksHero({
           />
         ) : null}
         {color ? (
-          // Une donnée lue sur la photo, pas une couleur du thème : le voile la fond dans la carte.
+          // Une donnée lue sur la photo, pas une couleur du thème : son masque la fond dans la carte.
           <span
             data-slot="works-color"
-            className="absolute inset-0 animate-in duration-500 fade-in"
+            className="absolute inset-0 animate-in mask-fade-poster duration-500 fade-in"
             style={{ backgroundColor: color }}
           />
         ) : null}
-        {/* Le voile de côté protège le texte d'une image ; sur un aplat, il ne ferait que le délaver. */}
-        <span
-          className={cn(
-            "absolute inset-0 bg-scrim-poster dark:[--veil-mid-at:30%] dark:[--veil-mid:88%] dark:[--veil-top-at:68%]",
-            cover === null && "[--veil-side:0%]"
-          )}
-        />
+        {/* Le voile protège le texte d'une image ; l'aplat se fond tout seul. */}
+        {cover ? (
+          <span className="absolute inset-0 bg-scrim-poster dark:[--veil-mid-at:30%] dark:[--veil-mid:88%] dark:[--veil-top-at:68%]" />
+        ) : null}
       </div>
 
       <div className="flex w-full min-w-0 items-end gap-4 max-[480px]:flex-col max-[480px]:items-start max-[480px]:gap-3 md:gap-6">
