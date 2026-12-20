@@ -282,8 +282,8 @@ et le retrait à l'écran restent à faire.
   image reçue ; sans réalisation, la couleur dominante de sa photo.
 - **Couleur dominante** (demandée le 20/12/2026, à la place du portrait flouté) : `fast-average-color`, lue dans le
   navigateur (`hooks/use-dominant-color.ts`). **Les presque blancs et les presque noirs sont écartés** : sinon un ciel ou
-  une ombre l'emportent et le haut reste gris. Posée sous le voile, sans son dégradé de côté (`--veil-side: 0%`), qui ne
-  protège le texte que d'une image. Sans photo ou photo illisible : le fond de carte. La photo doit venir de la même
+  une ombre l'emportent et le haut reste gris. Fondue dans la carte par son propre masque (`mask-fade-poster`,
+  une courbe en S) : le voile à trois arrêts de l'affiche y laissait une ligne visible sur fond clair. Sans photo ou photo illisible : le fond de carte. La photo doit venir de la même
   origine (`/api/v1/media`), sans quoi le canevas est interdit de lecture.
 - **La fiche suit le thème** : voile `bg-scrim-poster` (`app/globals.css`), construit sur `var(--card)`.
 - **Visionneuse ouverte depuis une fenêtre : `useViewerOverModal`** (`hooks/`), partagé avec les documents d'un
