@@ -44,6 +44,15 @@ vi.mock("react-photo-view", () => ({
     ) : null,
 }))
 
+// La lecture de la couleur dominante demande un vrai canevas, que jsdom n'a pas.
+const readColor = vi.hoisted(() => vi.fn())
+vi.mock("fast-average-color", () => ({
+  FastAverageColor: class {
+    getColorAsync = readColor
+    destroy() {}
+  },
+}))
+
 const fetchCollection = vi.mocked(fetchDecoratorCollectionApi)
 const fetchWorks = vi.mocked(fetchDecoratorWorksApi)
 
@@ -114,11 +123,15 @@ async function openSheet(count = 2) {
 const backdrop = (dialog: HTMLElement) =>
   dialog.querySelector('[data-slot="works-backdrop"] > img')
 
+const color = (dialog: HTMLElement) =>
+  dialog.querySelector('[data-slot="works-color"]')
+
 const tiles = (dialog: HTMLElement) =>
   within(dialog).findAllByRole("button", { name: /^Voir la réalisation/ })
 
 beforeEach(() => {
   vi.resetAllMocks()
+  readColor.mockResolvedValue({ hex: "#3a6b47" })
   Object.defineProperty(window, "matchMedia", {
     configurable: true,
     writable: true,
@@ -259,7 +272,7 @@ describe("la fiche d'un décorateur", () => {
     await waitFor(() => expect(dialog).not.toBeInTheDocument())
   })
 
-  test("sans réalisation : un message, et sa photo floutée en fond", async () => {
+  test("sans réalisation : un message, et la couleur dominante de sa photo en haut", async () => {
     fetchCollection.mockResolvedValue(page([{ ...ROSE, worksCount: 0 }]))
     fetchWorks.mockResolvedValue([])
     renderPage()
@@ -268,8 +281,26 @@ describe("la fiche d'un décorateur", () => {
     expect(
       await within(dialog).findByText(DECORATOR.works.empty.title)
     ).toBeInTheDocument()
-    expect(backdrop(dialog)).toHaveAttribute("src", ROSE.photoUrl)
-    expect(backdrop(dialog)).toHaveClass("blur-[26px]")
+    await waitFor(() =>
+      expect(color(dialog)).toHaveStyle({ backgroundColor: "#3a6b47" })
+    )
+    expect(readColor).toHaveBeenCalledWith(
+      ROSE.photoUrl,
+      expect.objectContaining({ algorithm: "dominant" })
+    )
+    expect(backdrop(dialog)).toBeNull()
+  })
+
+  test("une photo illisible : la fiche reste sans couleur", async () => {
+    readColor.mockRejectedValue(new Error("illisible"))
+    fetchCollection.mockResolvedValue(page([{ ...ROSE, worksCount: 0 }]))
+    fetchWorks.mockResolvedValue([])
+    renderPage()
+    const dialog = await openSheet(0)
+
+    await within(dialog).findByText(DECORATOR.works.empty.title)
+    await waitFor(() => expect(readColor).toHaveBeenCalled())
+    expect(color(dialog)).toBeNull()
   })
 
   test("sans photo ni type de décoration : les initiales, sans image de remplacement", async () => {

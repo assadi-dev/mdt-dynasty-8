@@ -128,7 +128,8 @@
         ),
         linear-gradient(
             to right,
-            color-mix(in srgb, var(--card) 78%, transparent) 0%,
+            color-mix(in srgb, var(--card) var(--veil-side, 78%), transparent)
+                0%,
             transparent 68%
         );
 }

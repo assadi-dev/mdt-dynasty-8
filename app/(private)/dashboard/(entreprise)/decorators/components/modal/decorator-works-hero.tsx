@@ -9,6 +9,8 @@ import { DECORATOR } from "@/constants/decorator"
 import type { Decorator } from "@/features/decorators/dto/schema"
 import { toFullName, toInitials } from "@/lib/full-name"
 
+import { useDominantColor } from "../../hooks/use-dominant-color"
+
 function Chip({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
   return (
     <li className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border bg-card/55 px-[11px] text-[11.5px] font-semibold backdrop-blur-sm">
@@ -20,7 +22,7 @@ function Chip({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
 
 // Le haut de la fiche, comme une affiche de film : la première réalisation en fond, fondue dans la carte, puis la
 // photo du décorateur, son nom, son type de décoration, son expérience et son temps de création. Sans réalisation,
-// le fond est sa photo, floutée. Le titre et la description de la fenêtre sont ici.
+// le haut prend la couleur dominante de sa photo. Le titre et la description de la fenêtre sont ici.
 export function DecoratorWorksHero({
   decorator,
   cover,
@@ -32,29 +34,40 @@ export function DecoratorWorksHero({
   const name = toFullName(decorator)
   const [failedPhoto, setFailedPhoto] = useState(false)
   const photoUrl = failedPhoto ? null : decorator.photoUrl
-  const backdrop = cover === null ? photoUrl : cover
+  // Lue seulement sans réalisation (`cover === null`, pas pendant la lecture).
+  const color = useDominantColor(cover === null ? photoUrl : null)
 
   return (
     <header className="relative isolate flex min-h-[340px] items-end px-[18px] pt-[22px] pb-1 max-[480px]:min-h-[390px] md:min-h-[370px] md:px-8 md:pt-7 md:pb-1.5">
-      {/* Le fond et son voile coupent ce qui dépasse (le flou), pas l'en-tête : l'ombre du portrait reste entière. */}
       <div
         aria-hidden="true"
         data-slot="works-backdrop"
-        className="absolute inset-0 -z-10 overflow-hidden"
+        className="absolute inset-0 -z-10"
       >
-        {backdrop ? (
+        {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={backdrop}
+            src={cover}
             alt=""
             draggable={false}
-            className={cn(
-              "size-full object-cover",
-              cover === null && "scale-115 blur-[26px] saturate-90"
-            )}
+            className="size-full object-cover"
           />
         ) : null}
-        <span className="absolute inset-0 bg-scrim-poster dark:[--veil-mid-at:30%] dark:[--veil-mid:88%] dark:[--veil-top-at:68%]" />
+        {color ? (
+          // Une donnée lue sur la photo, pas une couleur du thème : le voile la fond dans la carte.
+          <span
+            data-slot="works-color"
+            className="absolute inset-0 animate-in duration-500 fade-in"
+            style={{ backgroundColor: color }}
+          />
+        ) : null}
+        {/* Le voile de côté protège le texte d'une image ; sur un aplat, il ne ferait que le délaver. */}
+        <span
+          className={cn(
+            "absolute inset-0 bg-scrim-poster dark:[--veil-mid-at:30%] dark:[--veil-mid:88%] dark:[--veil-top-at:68%]",
+            cover === null && "[--veil-side:0%]"
+          )}
+        />
       </div>
 
       <div className="flex w-full min-w-0 items-end gap-4 max-[480px]:flex-col max-[480px]:items-start max-[480px]:gap-3 md:gap-6">
