@@ -393,7 +393,7 @@ inscrits**, du plus récent au plus ancien ; le texte ne compte donc plus (« Ch
 (Cormorant 22) et le style en italique or (Cormorant 14) **sous** la photo. La marge de gauche est celle du contenu de la page (64 px, centrée au-delà de 1440), la piste
 va jusqu'au bord de l'écran, avec la marge de droite du contenu au bout du défilement. Sous `lg`, l'intro passe au-dessus et la piste dessous, toujours à fleur d'écran à droite.
 
-**Ajusté le 20/12/2026** (demande de l'utilisateur, écart avec la maquette) : le bouton et les flèches partagent **une rangée**, les flèches à gauche et le bouton à droite
+**Ajusté le 20/12/2026** (demande de l'utilisateur, écart avec la maquette) : le bouton et les flèches partagent **une rangée**, le bouton à gauche et les flèches à droite
 (`justify-between`). **Sous 380 px** le bouton ne tient pas à côté des flèches : il passe **sous le carrousel**, centré.
 
 **Carrousel shadcn (Embla)**, pas de Swiper : le `Carousel` enveloppe **toute la rangée**, intro comprise, pour que les flèches de l'intro (hors de la piste) le pilotent par
