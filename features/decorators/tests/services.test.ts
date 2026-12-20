@@ -54,6 +54,7 @@ vi.mock("../repositories/read", () => ({
     findCatalogPage: vi.fn(),
     findLatest: vi.fn(),
     isPhoto: vi.fn(),
+    isWork: vi.fn(),
     findWorks: vi.fn(),
     findUsedWorkMediaIds: vi.fn(),
   },
@@ -281,6 +282,7 @@ describe("catalogDetail", () => {
       lastName: "De Bellombre",
       decorationType: "",
       photoUrl: toMediaUrl("photos/decorators/1761643200000.webp"),
+      works: [],
       phone: "555-2901",
       email: "rosedebellombr@mail.fb",
       experience: "Amateur",
@@ -302,6 +304,7 @@ describe("catalogDetail", () => {
       "lastName",
       "phone",
       "photoUrl",
+      "works",
     ])
   })
 
@@ -325,6 +328,23 @@ describe("catalogDetail", () => {
       averageCreationTime: "",
       photoUrl: null,
     })
+  })
+
+  test("rend ses réalisations dans l'ordre : un id et une adresse, jamais le nom du fichier ni un média supprimé", async () => {
+    read.findById.mockResolvedValue(row)
+    read.findWorks.mockResolvedValue([
+      work("a", 1),
+      work("supprimée", 2, true),
+      work("b", 3),
+    ])
+
+    const { works } = await DecoratorsServicesImpl.catalogDetail(ID)
+
+    expect(read.findWorks).toHaveBeenCalledWith(["decorator-id"])
+    expect(works).toEqual([
+      { id: "a", url: toMediaUrl(workKey("a")) },
+      { id: "b", url: toMediaUrl(workKey("b")) },
+    ])
   })
 
   test("un décorateur inconnu ou supprimé : NotFound", async () => {
@@ -389,7 +409,7 @@ describe("catalogCollections", () => {
     expect(items[0].photoUrl).toBeNull()
   })
 
-  test("par défaut : le nom, de A à Z, sans recherche ; rend une page", async () => {
+  test("par défaut : les plus récents, sans recherche ; rend une page", async () => {
     read.findCatalogPage.mockResolvedValue({ rows: [row], total: 31 })
 
     const page = await DecoratorsServicesImpl.catalogCollections({
@@ -401,8 +421,8 @@ describe("catalogCollections", () => {
       page: 2,
       pageSize: 12,
       search: "",
-      orderBy: "lastName",
-      orderDirection: "asc",
+      orderBy: "createdAt",
+      orderDirection: "desc",
     })
     expect(page).toMatchObject({
       total: 31,
@@ -769,6 +789,20 @@ describe("isPublicPhoto", () => {
   test("un id vide n'est la photo de personne", async () => {
     expect(await DecoratorsServicesImpl.isPublicPhoto(" ")).toBe(false)
     expect(read.isPhoto).not.toHaveBeenCalled()
+  })
+})
+
+describe("isPublicWork", () => {
+  test("est publique et demande au repository si le média est une réalisation", async () => {
+    read.isWork.mockResolvedValue(true)
+    expect(await DecoratorsServicesImpl.isPublicWork("media-id")).toBe(true)
+    expect(read.isWork).toHaveBeenCalledWith("media-id")
+    expect(accounts.requirePermission).not.toHaveBeenCalled()
+  })
+
+  test("un id vide n'est la réalisation de personne", async () => {
+    expect(await DecoratorsServicesImpl.isPublicWork(" ")).toBe(false)
+    expect(read.isWork).not.toHaveBeenCalled()
   })
 })
 

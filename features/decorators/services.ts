@@ -101,14 +101,16 @@ function publicDecoratorFactory({
   }
 }
 
-// La fiche publique d'un décorateur, pour la fenêtre de `/decorators` : la projection publique et de quoi le joindre.
-// Les textes absents reviennent vides, comme dans `Decorator`.
+// La fiche publique d'un décorateur, pour la fenêtre de `/decorators` : la projection publique, de quoi le joindre et ses
+// réalisations (id et adresse seulement). Les textes absents reviennent vides, comme dans `Decorator`.
 function publicDecoratorDetailFactory(
-  row: DecoratorRow
+  row: DecoratorRow,
+  works: DecoratorWorkRow[]
 ): PublicDecoratorDetail {
   const { decorator } = row
   return {
     ...publicDecoratorFactory(row),
+    works: worksFactory(works).map(({ id, url }) => ({ id, url })),
     phone: decorator.phone ?? "",
     email: decorator.email ?? "",
     experience: decorator.experience ?? "",
@@ -400,7 +402,10 @@ export const DecoratorsServicesImpl: DecoratorsServices = {
     if (!valid.success) throw new NotFound(DECORATOR_NOT_FOUND)
     const row = await read.findById(valid.data)
     if (!row) throw new NotFound(DECORATOR_NOT_FOUND)
-    return publicDecoratorDetailFactory(row)
+    return publicDecoratorDetailFactory(
+      row,
+      await read.findWorks([row.decorator.id])
+    )
   },
 
   async collections(query = {}) {
@@ -638,5 +643,10 @@ export const DecoratorsServicesImpl: DecoratorsServices = {
   async isPublicPhoto(mediaId) {
     if (!mediaId.trim()) return false
     return read.isPhoto(mediaId)
+  },
+
+  async isPublicWork(mediaId) {
+    if (!mediaId.trim()) return false
+    return read.isWork(mediaId)
   },
 }

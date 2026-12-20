@@ -59,6 +59,8 @@ export interface IDecoratorsReadRepository {
   findLatest(limit: number): Promise<DecoratorRow[]>
   // Ce média est-il la photo d'un décorateur (non supprimé) ?
   isPhoto(mediaId: string): Promise<boolean>
+  // Ce média est-il une réalisation d'un décorateur (non supprimé) ?
+  isWork(mediaId: string): Promise<boolean>
   // Les réalisations des décorateurs demandés, dans l'ordre (rang, puis id), médias supprimés compris.
   findWorks(decoratorIds: string[]): Promise<DecoratorWorkRow[]>
   // Parmi ces médias, ceux qui sont déjà la réalisation d'un décorateur.

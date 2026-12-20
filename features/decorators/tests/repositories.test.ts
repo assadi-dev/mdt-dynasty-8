@@ -96,24 +96,31 @@ describe("findCatalogPage — la recherche publique", () => {
     )
   })
 
-  test("par défaut : le nom de famille, puis le prénom, de A à Z, puis l'id", async () => {
+  test("par défaut : les derniers inscrits d'abord, puis l'id", async () => {
     await catalogPage({})
+    expect(toQuery(sql.join(captured.orderBy as SQL[], sql`, `)).sql).toBe(
+      '"decorators"."created_at" desc, "decorators"."id" asc'
+    )
+  })
+
+  test("par nom : le nom de famille, puis le prénom, de A à Z, puis l'id", async () => {
+    await catalogPage({ orderBy: "lastName", orderDirection: "asc" })
     expect(toQuery(sql.join(captured.orderBy as SQL[], sql`, `)).sql).toBe(
       '"decorators"."last_name" asc, "decorators"."first_name" asc, "decorators"."id" asc'
     )
   })
 
   test("de Z à A : le prénom suit le même sens", async () => {
-    await catalogPage({ orderDirection: "desc" })
+    await catalogPage({ orderBy: "lastName", orderDirection: "desc" })
     expect(toQuery(sql.join(captured.orderBy as SQL[], sql`, `)).sql).toBe(
       '"decorators"."last_name" desc, "decorators"."first_name" desc, "decorators"."id" asc'
     )
   })
 
-  test("par date d'inscription", async () => {
-    await catalogPage({ orderBy: "createdAt", orderDirection: "desc" })
+  test("les plus anciens d'abord", async () => {
+    await catalogPage({ orderBy: "createdAt", orderDirection: "asc" })
     expect(toQuery(sql.join(captured.orderBy as SQL[], sql`, `)).sql).toBe(
-      '"decorators"."created_at" desc, "decorators"."id" asc'
+      '"decorators"."created_at" asc, "decorators"."id" asc'
     )
   })
 })

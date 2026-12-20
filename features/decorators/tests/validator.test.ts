@@ -241,15 +241,15 @@ describe("validateDeleteMany", () => {
 })
 
 describe("validateCatalogList", () => {
-  test("sans argument : première page, taille par défaut, recherche vide, nom de A à Z", () => {
+  test("sans argument : première page, taille par défaut, recherche vide, les plus récents", () => {
     const result = decoratorsValidator.validateCatalogList({})
     expect(result.success).toBe(true)
     expect(result.data).toEqual({
       page: 1,
       pageSize: 25,
       search: "",
-      orderBy: "lastName",
-      orderDirection: "asc",
+      orderBy: "createdAt",
+      orderDirection: "desc",
     })
   })
 
