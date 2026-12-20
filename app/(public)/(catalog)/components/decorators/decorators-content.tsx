@@ -13,6 +13,7 @@ import {
 import { CATALOG } from "@/constants/catalog"
 
 import { useFetchLatestDecorators } from "../../hooks/use-fetch-latest-decorators"
+import { DecoratorsCta } from "./decorators-cta"
 import { DecoratorsEmpty } from "./decorators-empty"
 import { DecoratorsIntro } from "./decorators-intro"
 import { DecoratorsSkeleton } from "./decorators-skeleton"
@@ -84,6 +85,16 @@ export function DecoratorsContent() {
               )}
             </div>
           )}
+        </div>
+
+        {/* Sous 380 px seulement : le bouton que l'intro n'a pas la place d'afficher à côté des flèches. C'est ce bloc
+            qu'on masque, pas la cascade : un enfant vide de la colonne garderait son écart (et, en rangée, sa place). */}
+        <div className="hidden pr-6 text-center max-[380px]:block">
+          <RevealOnView triggerAt={TRIGGER_AT}>
+            <RevealItem from={RISE} className={VISIBLE_WITHOUT_JS}>
+              <DecoratorsCta />
+            </RevealItem>
+          </RevealOnView>
         </div>
       </Carousel>
     </section>

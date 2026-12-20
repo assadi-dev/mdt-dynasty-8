@@ -2,7 +2,6 @@
 
 import { cn } from "cn"
 import { ArrowLeft, ArrowRight } from "lucide-react"
-import Link from "next/link"
 
 import { ArrowButton } from "@/app/(public)/catalog/components/arrow-button"
 import { Eyebrow } from "@/app/(public)/catalog/components/eyebrow"
@@ -11,7 +10,8 @@ import { VISIBLE_WITHOUT_JS } from "@/app/(public)/catalog/lib/visible-without-j
 import { RevealItem } from "@/components/shared/Motion/reveal"
 import { useCarousel } from "@/components/ui/carousel"
 import { CATALOG } from "@/constants/catalog"
-import { APP_PAGES } from "@/core/page-and-routes"
+
+import { DecoratorsCta } from "./decorators-cta"
 
 // Chaque élément de l'intro monte **depuis le bas** (48 px) en fondu, l'un après l'autre, à 0,1 s d'écart : l'eyebrow,
 // les trois lignes du titre, le texte, le bouton, les flèches. Sous `prefers-reduced-motion`, `MotionConfig` ne garde que
@@ -105,25 +105,19 @@ export function DecoratorsIntro() {
           </p>
         </RevealItem>
 
-        {/* Une seule rangée : le bouton à gauche, les flèches à droite. Sous 380 px le bouton ne tient pas à côté
-            d'elles : il est retiré (la page reste accessible par la navbar) et les flèches passent à gauche. */}
+        {/* Une seule rangée : les flèches à gauche, le bouton à droite. Sous 380 px le bouton ne tient pas à côté
+            d'elles : il passe sous le carrousel (`DecoratorsContent`) et les flèches restent seules, à gauche. */}
         <div className="flex w-full items-center justify-between gap-4">
+          <RevealItem staggered from={RISE} className={VISIBLE_WITHOUT_JS}>
+            <DecoratorsArrows />
+          </RevealItem>
+
           <RevealItem
             staggered
             from={RISE}
             className={cn("max-[380px]:hidden", VISIBLE_WITHOUT_JS)}
           >
-            <Link
-              href={APP_PAGES.catalogDecorators.path}
-              className="inline-flex items-center gap-2.5 rounded-full bg-primary px-7.5 py-4 font-lux-body text-[13px] font-semibold whitespace-nowrap text-primary-foreground transition-colors hover:bg-primary-soft focus-visible:shadow-lux-focus focus-visible:outline-none"
-            >
-              {CATALOG.decorators.cta}
-              <ArrowRight aria-hidden className="size-3.5" />
-            </Link>
-          </RevealItem>
-
-          <RevealItem staggered from={RISE} className={VISIBLE_WITHOUT_JS}>
-            <DecoratorsArrows />
+            <DecoratorsCta />
           </RevealItem>
         </div>
       </RevealOnView>
