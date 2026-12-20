@@ -52,6 +52,8 @@ Schéma, service, routes API · 31/10/2026 ; page du back-office ; page publique
 | POST | `/api/v1/decorator` | `decorator:create` |
 | GET / PATCH / DELETE | `/api/v1/decorator/[id]` | `decorator:read` / `update` / `delete` |
 | PATCH | `/api/v1/decorator/[id]/photo` `{ photoId }` | `decorator:update-photo` |
+| GET | `/api/v1/decorator/[id]/works` | `decorator:read` |
+| PATCH | `/api/v1/decorator/[id]/works` `{ mediaIds }` | `decorator:update-works` |
 
 ## Correction liée : médias publics (31/10/2026)
 
@@ -252,7 +254,7 @@ Restant, hors mouvement : la 1ʳᵉ photo, au-dessus de la ligne de flottaison, 
 ## Réalisations (20/12/2026)
 
 Les images des chantiers d'un décorateur. Plan et lots : `docs/plan-realisations-decorateurs.md`. Les **lots A** (table et
-métier) et **B** (effacement à la suppression) sont faits ; ni route ni écran pour l'instant.
+métier), **B** (effacement à la suppression) et **C** (routes) sont faits ; l'écran reste à faire.
 
 - **Table `decorator_works`** (migration `0039`) : liaison ordonnée vers `medias`, `media_id` unique, **sans
   `deletedAt`** : retirer une réalisation l'efface du stockage, sans restauration (demandé ainsi).
@@ -275,7 +277,7 @@ métier) et **B** (effacement à la suppression) sont faits ; ni route ni écran
 
 ## À faire
 
-- Réalisations : routes puis écran (lots C à F).
+- Réalisations : l'écran (lots D à F).
 - Brancher le recadrage sur la page Employés et « Mon profil » (`recadrage-photo.md`).
 - Comparer `/decorators` à sa trame quand le MCP pencil reviendra.
 - `pnpm db:migrate` pour créer les tables (`decorators`, `decorator_works`).
