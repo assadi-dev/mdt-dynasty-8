@@ -262,7 +262,7 @@ faits ; reste la clôture (F).
 - **Dans `features/decorators/`**, pas dans une feature à part : même ressource de droits, même journal, et la
   suppression d'un décorateur en aura besoin sans cycle d'imports.
 - **Une seule écriture, la liste entière** : `replaceWorks(id, { mediaIds })` (`decorator:update-works`) ajoute,
-  retire et réordonne. 30 images au plus, 800 Ko chacune. Lecture : `listWorks` (`decorator:read`), adresses qui
+  retire et réordonne. 30 images au plus, 2 Mo chacune (800 Ko jusqu'au 20/12/2026). Lecture : `listWorks` (`decorator:read`), adresses qui
   exigent une session (ces images ne sont pas publiques).
 - **Un fichier ne devient réalisation que s'il a été envoyé dans `photos/decorators/works/`** : retirer détruit le
   fichier, on ne doit pas pouvoir y rattacher le document d'un client. Tout est vérifié avant le premier effacement.
@@ -295,13 +295,15 @@ faits ; reste la clôture (F).
 
 - **Même fenêtre que la fiche** (`decoratorWorksWindow`) : passer d'une vue à l'autre la rouvre, React garde le
   composant. Réservée à `decorator:update-works`.
-- **Rien ne part avant « Enregistrer »**. Les nouvelles images partent par lots de 5, successifs, puis la liste entière
+- **Rien ne part avant « Enregistrer »**. Les nouvelles images partent par lots de 2, successifs, puis la liste entière
   est écrite. Après un échec, ce qui est déjà envoyé n'est pas renvoyé. **Limite** : si on abandonne après un échec, les
   fichiers déjà envoyés restent dans le stockage sans décorateur (comme pour la photo d'un décorateur).
 - **La liste est relue avant d'être modifiable** : l'enregistrement la remplace, une liste en cache effacerait pour de
   bon les images ajoutées par quelqu'un d'autre. Deux personnes qui modifient en même temps : la dernière l'emporte.
 - **La vue de gestion est centrée sans translation** : avec `translate -50 %`, Swapy envoyait la vignette tirée hors de
   l'écran. Valable pour tout `PhotoUploader` posé dans une fenêtre. Trouvé en recette, invisible dans jsdom.
+- La fenêtre a une **hauteur fixe** (760 px, moins sur un petit écran), la même pour la fiche et la gestion, avec ou
+  sans image (20/12/2026).
 - La confirmation de suppression annonce le nombre d'images effacées définitivement.
 
 ## À faire

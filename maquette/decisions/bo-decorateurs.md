@@ -121,7 +121,7 @@ deux rangées) et la croix de la vue de gestion est une flèche « Revenir à la
 - **Sans réalisation** : en haut, la couleur dominante de sa photo, fondue dans la carte (remplace le portrait flouté de
   la trame, demandé le 20/12/2026), un état vide et « Ajouter des réalisations ».
 - **Gérer les images** (dans la même fenêtre) : dépôt, collage, réordonnancement, retrait ; la 1ʳᵉ est l'affiche ;
-  30 images, 800 Ko chacune.
+  30 images, 2 Mo chacune ; la fiche et la gestion gardent la même hauteur, avec ou sans image (20/12/2026).
 - **Suppression d'un décorateur** : la confirmation annonce les réalisations effacées définitivement.
 
 Frames liées : [[bo-employes]] (tableau, panneau, étapes), [[bo-trombinoscope]].

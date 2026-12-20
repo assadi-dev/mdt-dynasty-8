@@ -48,8 +48,7 @@ mosaïque ; un clic ouvre l'image entière (`react-photo-view`, déjà installé
 
 - La fiche suit le thème (ci-dessus).
 - Les images se gèrent dans la fiche, bouton « Gérer les images ».
-- **30 images** au plus, **800 Ko** chacune (comme les biens). Une capture de jeu en PNG dépasse souvent 800 Ko : la
-  limite tient dans une seule constante, à relever si cela gêne.
+- **30 images** au plus, **2 Mo** chacune (relevé de 800 Ko le 20/12/2026 ; les photos de biens restent à 800 Ko).
 - La colonne est la 2ᵉ, juste après « Décorateur ».
 
 ### Proposées, appliquées sauf avis contraire
@@ -120,9 +119,9 @@ suppression garde la liste des noms de fichiers.
 Route existante `POST /api/v1/upload/pictures`, avec un dossier de plus dans `core/storage.ts` :
 `decoratorWorks: "photos/decorators/works"`.
 
-Les nouvelles images partent **par lots de 5, l'un après l'autre**. Jamais en parallèle : deux envois peuvent recevoir
+Les nouvelles images partent **par lots de 2, l'un après l'autre**. Jamais en parallèle : deux envois peuvent recevoir
 la même clé (la milliseconde), et le nettoyage du second détruirait le fichier du premier. Ni d'un seul bloc : 30 images
-de 800 Ko feraient une requête de 24 Mo.
+de 2 Mo feraient une requête de 60 Mo.
 
 Rien n'est envoyé avant « Enregistrer » : annuler ne laisse aucun fichier orphelin.
 
