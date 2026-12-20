@@ -107,12 +107,13 @@ Fenêtre « Modifier la fiche » et « Changer la photo » seule (depuis le pann
 ## Réalisations (validé le 20/12/2026)
 
 Trame `decorateurs-realisations.html` (Open Design) ; captures `maquette/images/bo-decorateurs-realisations-*-v4.png` ;
-plan d'implémentation : `docs/plan-realisations-decorateurs.md`. **En code** (lots D et E). Écarts à la trame : la galerie
+plan d'implémentation : `docs/plan-realisations-decorateurs.md`. **En code et recetté** (20/12/2026). Écarts à la trame : la galerie
 de gestion est le `PhotoUploader` de l'application (vignettes carrées, pastille « Affiche » en haut, pagination au-delà de
 deux rangées) et la croix de la vue de gestion est une flèche « Revenir à la fiche ».
 
-- **Colonne « Réalisations »**, 2ᵉ du tableau : bouton à icône avec le nombre d'images ; contour en tirets et icône
-  d'ajout quand il n'y en a aucune.
+- **Colonne « Réalisations »**, 2ᵉ du tableau : bouton à icône avec le nombre d'images, en pastille ronde de 28 px ;
+  un cercle avec l'icône d'ajout quand il n'y en a aucune. Bord plein, colonne centrée (demandé le 20/12/2026). L'action
+  « Ajouter des réalisations » est aussi en tête du menu « ⋮ » de la ligne ; la zone de dépôt est en pointillés.
 - **Fiche** (960 px, feuille en bas sur mobile) façon affiche de film : la première réalisation en fond fondu, portrait
   3:4, « Prénom Nom » en Cormorant, type de décoration en italique, pastilles expérience et temps de création ; puis les
   images en mosaïque (4 colonnes dès 768 px, 3 dès 480 px, 2 en dessous), ouvertes en grand au clic.

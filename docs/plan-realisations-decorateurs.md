@@ -1,7 +1,7 @@
 # Plan — Réalisations des décorateurs
 
-**Statut : aperçu validé le 20/12/2026 ; lots A à E faits le 20/12/2026** (migration `0039`, appliquée à la base
-locale). Reste le lot F (clôture).
+**Statut : terminé le 20/12/2026** (aperçu validé, lots A à F). Migration `0039`, appliquée à la base locale. Recette
+et mise en ligne : `decisions/decorateurs.md`, « Recette et mise en ligne ».
 
 ## 1. Ce qu'on livre
 
@@ -142,7 +142,7 @@ Rien n'est envoyé avant « Enregistrer » : annuler ne laisse aucun fichier orp
 
 La confirmation de suppression annonce le nombre d'images effacées définitivement.
 
-## 5. Lots (dis-moi par lequel commencer)
+## 5. Lots
 
 | Lot                       | Contenu                                                                                                 | Dépend de |
 | ------------------------- | ------------------------------------------------------------------------------------------------------- | --------- |

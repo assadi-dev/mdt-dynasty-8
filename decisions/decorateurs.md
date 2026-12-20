@@ -253,9 +253,9 @@ Restant, hors mouvement : la 1ʳᵉ photo, au-dessus de la ligne de flottaison, 
 
 ## Réalisations (20/12/2026)
 
-Les images des chantiers d'un décorateur. Plan et lots : `docs/plan-realisations-decorateurs.md`. Les **lots A** (table et
-métier), **B** (effacement à la suppression), **C** (routes), **D** (colonne et fiche) et **E** (gestion à l'écran) sont
-faits ; reste la clôture (F).
+Les images des chantiers d'un décorateur. Plan et lots : `docs/plan-realisations-decorateurs.md`. Les six lots sont
+faits : **A** (table et métier), **B** (effacement à la suppression), **C** (routes), **D** (colonne et fiche), **E**
+(gestion à l'écran) et **F** (clôture).
 
 - **Table `decorator_works`** (migration `0039`) : liaison ordonnée vers `medias`, `media_id` unique, **sans
   `deletedAt`** : retirer une réalisation l'efface du stockage, sans restauration (demandé ainsi).
@@ -305,10 +305,28 @@ faits ; reste la clôture (F).
 - La fenêtre a une **hauteur fixe** (760 px, moins sur un petit écran), la même pour la fiche et la gestion, avec ou
   sans image (20/12/2026).
 - La confirmation de suppression annonce le nombre d'images effacées définitivement.
+- **« Ajouter des réalisations » est aussi dans le menu « ⋮ »** d'une ligne, en première position : il ouvre la fenêtre
+  directement sur l'ajout (`decorator:update-works`, demandé le 20/12/2026).
+
+### Recette et mise en ligne (lot F, 20/12/2026)
+
+Recette dans Chrome sur la base et le stockage locaux, avec 30 images : envoi, refus (format, 2 Mo, 31ᵉ image),
+visionneuse et fermetures, abandon sans envoi, enregistrement en échec puis reprise, trois thèmes à 390, 600, 834 et
+1440 px, refus sans session (401), catalogue public sans réalisation, suppression de deux décorateurs sans fichier
+restant.
+
+**Non éprouvé dans le navigateur** : un compte sans `decorator:update-works` (couvert par les tests) et le
+réordonnancement au doigt sur un vrai téléphone (souris et clavier seulement).
+
+**À la mise en ligne** :
+
+1. `pnpm db:migrate` (migration `0039`, table `decorator_works`).
+2. Vérifier les droits dans la page Rôles. Un rôle qui a `decorator:*` (le Patron par défaut) a
+   `decorator:update-works` d'office. `pnpm db:seed` ne l'ajoute pas à un rôle qui a déjà un droit sur les
+   décorateurs : il se coche à la main.
 
 ## À faire
 
-- Réalisations : clôture (lot F).
 - Brancher le recadrage sur la page Employés et « Mon profil » (`recadrage-photo.md`).
 - Comparer `/decorators` à sa trame quand le MCP pencil reviendra.
 - `pnpm db:migrate` pour créer les tables (`decorators`, `decorator_works`).
