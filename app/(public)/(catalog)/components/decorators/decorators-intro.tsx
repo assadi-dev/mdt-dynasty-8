@@ -28,7 +28,7 @@ function DecoratorsArrows() {
   const { scrollPrev, scrollNext, canScrollPrev, canScrollNext } = useCarousel()
 
   return (
-    <div className="flex gap-3 pt-2.5">
+    <div className="flex gap-3">
       <ArrowButton
         icon={ArrowLeft}
         size="md"
@@ -49,7 +49,7 @@ function DecoratorsArrows() {
 
 // La colonne de gauche de la section « Les signatures » (maquette `hSAsy`, 360 de large) : eyebrow, titre sur trois lignes
 // (« Ceux qui », « habillent » en or italique, « nos murs »), texte, bouton « Voir les décorateurs » vers `/decorators`, et
-// les flèches du carrousel. À lire dans un `Carousel` : c'est lui que les flèches pilotent.
+// les flèches du carrousel, sur la même rangée que le bouton. À lire dans un `Carousel` : c'est lui que les flèches pilotent.
 export function DecoratorsIntro() {
   return (
     <div className="pr-6 md:pr-10 lg:w-90 lg:shrink-0 lg:pr-0">
@@ -105,19 +105,27 @@ export function DecoratorsIntro() {
           </p>
         </RevealItem>
 
-        <RevealItem staggered from={RISE} className={VISIBLE_WITHOUT_JS}>
-          <Link
-            href={APP_PAGES.catalogDecorators.path}
-            className="inline-flex items-center gap-2.5 rounded-full bg-primary px-7.5 py-4 font-lux-body text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary-soft focus-visible:shadow-lux-focus focus-visible:outline-none"
+        {/* Une seule rangée : le bouton à gauche, les flèches à droite. Sous 380 px le bouton ne tient pas à côté
+            d'elles : il est retiré (la page reste accessible par la navbar) et les flèches passent à gauche. */}
+        <div className="flex w-full items-center justify-between gap-4">
+          <RevealItem
+            staggered
+            from={RISE}
+            className={cn("max-[380px]:hidden", VISIBLE_WITHOUT_JS)}
           >
-            {CATALOG.decorators.cta}
-            <ArrowRight aria-hidden className="size-3.5" />
-          </Link>
-        </RevealItem>
+            <Link
+              href={APP_PAGES.catalogDecorators.path}
+              className="inline-flex items-center gap-2.5 rounded-full bg-primary px-7.5 py-4 font-lux-body text-[13px] font-semibold whitespace-nowrap text-primary-foreground transition-colors hover:bg-primary-soft focus-visible:shadow-lux-focus focus-visible:outline-none"
+            >
+              {CATALOG.decorators.cta}
+              <ArrowRight aria-hidden className="size-3.5" />
+            </Link>
+          </RevealItem>
 
-        <RevealItem staggered from={RISE} className={VISIBLE_WITHOUT_JS}>
-          <DecoratorsArrows />
-        </RevealItem>
+          <RevealItem staggered from={RISE} className={VISIBLE_WITHOUT_JS}>
+            <DecoratorsArrows />
+          </RevealItem>
+        </div>
       </RevealOnView>
     </div>
   )
