@@ -224,6 +224,7 @@ export const DECORATOR = {
   },
   // Le menu « ⋮ » d'une ligne, dans l'ordre d'affichage (la suppression en dernier).
   rowAction: {
+    addWorks: "Ajouter des réalisations",
     changePhoto: "Changer la photo",
     edit: "Modifier",
     delete: "Supprimer",

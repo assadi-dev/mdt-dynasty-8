@@ -40,6 +40,7 @@ vi.mock("../hooks/use-decorators-selection-actions", () => ({
 }))
 const rowActions = vi.hoisted(() => ({
   showWorks: vi.fn(),
+  addWorks: vi.fn(),
   create: vi.fn(),
   edit: vi.fn(),
   changePhoto: vi.fn(),
@@ -395,12 +396,13 @@ describe("ajout, modification et photo", () => {
     ).not.toBeInTheDocument()
   })
 
-  test("le menu « ⋮ » : « Changer la photo », « Modifier », puis « Supprimer » en dernier", async () => {
+  test("le menu « ⋮ » : « Ajouter des réalisations », « Changer la photo », « Modifier », puis « Supprimer » en dernier", async () => {
     fetchCollection.mockResolvedValue(page([ROSE]))
     renderPage()
 
     const items = await openMenu()
     expect(items.map((item) => item.textContent)).toEqual([
+      DECORATOR.rowAction.addWorks,
       DECORATOR.rowAction.changePhoto,
       DECORATOR.rowAction.edit,
       DECORATOR.rowAction.delete,
@@ -412,6 +414,7 @@ describe("ajout, modification et photo", () => {
       ALL,
       { ...NONE, canDelete: true, canUpdate: true },
       { ...NONE, canDelete: true, canUpdatePhoto: true },
+      { ...NONE, canDelete: true, canUpdateWorks: true },
       { ...NONE, canDelete: true },
     ]
     for (const abilities of combinations) {
@@ -432,6 +435,7 @@ describe("ajout, modification et photo", () => {
 
     const names = (await openMenu()).map((item) => item.textContent)
     expect(names).toEqual([
+      DECORATOR.rowAction.addWorks,
       DECORATOR.rowAction.edit,
       DECORATOR.rowAction.delete,
     ])
@@ -454,6 +458,7 @@ describe("ajout, modification et photo", () => {
     renderPage()
 
     for (const [label, action] of [
+      [DECORATOR.rowAction.addWorks, rowActions.addWorks],
       [DECORATOR.rowAction.changePhoto, rowActions.changePhoto],
       [DECORATOR.rowAction.edit, rowActions.edit],
     ] as const) {

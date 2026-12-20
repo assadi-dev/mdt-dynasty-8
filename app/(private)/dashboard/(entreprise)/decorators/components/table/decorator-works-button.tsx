@@ -6,7 +6,7 @@ import type { Decorator } from "@/features/decorators/dto/schema"
 import { toFullName } from "@/lib/full-name"
 
 // La cellule « Réalisations » : une icône et le nombre d'images, qui ouvre la fiche du décorateur. Sans image, le
-// bord est en pointillés et le nombre n'est pas écrit ; l'icône devient celle d'un ajout pour qui peut en ajouter.
+// bouton est un rond et le nombre n'est pas écrit ; l'icône devient celle d'un ajout pour qui peut en ajouter.
 export function DecoratorWorksButton({
   decorator,
   canAdd,
@@ -29,11 +29,11 @@ export function DecoratorWorksButton({
       }
       onClick={() => onOpen(decorator)}
       className={cn(
-        "inline-flex h-[34px] min-w-[62px] cursor-pointer items-center justify-center gap-[7px] rounded-[10px] border border-line px-2.5 text-gold tabular-nums transition-colors outline-none hover:bg-tint/16 focus-visible:shadow-lux-focus",
-        count > 0 ? "font-bold" : "border-dashed"
+        "inline-flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-full border border-line text-gold tabular-nums transition-colors outline-none hover:bg-tint/16 focus-visible:shadow-lux-focus",
+        count > 0 ? "min-w-[52px] px-2.5 text-xs font-bold" : "w-7"
       )}
     >
-      <Icon aria-hidden="true" className="size-4" />
+      <Icon aria-hidden="true" className="size-3.5" />
       {count > 0 ? count : null}
     </button>
   )

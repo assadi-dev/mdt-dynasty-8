@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { ModalProvider } from "@/components/shared/Modals/modal-provider"
 import { DECORATOR } from "@/constants/decorator"
+import { LIST } from "@/constants/list"
 import { MODAL } from "@/constants/modal"
 import { SAVE_BUTTON } from "@/constants/save-button"
 import type { Decorator, DecoratorWork } from "@/features/decorators/dto/schema"
@@ -209,6 +210,27 @@ describe("ouvrir « Gérer les images »", () => {
     }
     expect(uploadWorks).not.toHaveBeenCalled()
     expect(replaceWorks).not.toHaveBeenCalled()
+  })
+
+  test("le menu « ⋮ » ouvre directement l'ajout, avec retour à la fiche", async () => {
+    renderPage()
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: `${LIST.table.actionsFor} ${NAME}`,
+      })
+    )
+    fireEvent.click(
+      await screen.findByRole("menuitem", {
+        name: DECORATOR.rowAction.addWorks,
+      })
+    )
+
+    const dialog = await screen.findByRole("dialog", { name: T.title })
+    await within(dialog).findByRole("group", { name: /^Image 1 sur/ })
+    fireEvent.click(within(dialog).getByRole("button", { name: T.back }))
+    expect(
+      await screen.findByRole("dialog", { name: NAME })
+    ).toBeInTheDocument()
   })
 
   test("la fiche et la gestion ont la même hauteur fixe", async () => {

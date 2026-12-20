@@ -1,6 +1,6 @@
 "use client"
 
-import { BO_PHOTOS } from "@/components/shared/Inputs/bo-field"
+import { BO_PHOTO_DROPZONE } from "@/components/shared/Inputs/bo-field"
 import { PhotoUploader } from "@/components/shared/PhotoUploader/photo-uploader"
 import type { PhotoUploaderLabels } from "@/components/shared/PhotoUploader/types"
 import { SaveButton } from "@/components/shared/SaveButton/save-button"
@@ -57,7 +57,7 @@ export function DecoratorWorksForm({
           maxFiles={DECORATOR_WORKS_MAX}
           pageRows={2}
           labels={LABELS}
-          classNames={BO_PHOTOS}
+          classNames={BO_PHOTO_DROPZONE}
           disabled={form.isBusy}
         />
       </div>

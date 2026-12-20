@@ -22,7 +22,7 @@ export const DECORATOR_FORM_MODAL = {
 } as const
 
 // Les actions du menu « ⋮ » d'une ligne et du panneau de détail, et `showWorks`, le bouton de la colonne
-// « Réalisations ». `create` ouvre la fenêtre d'ajout, `edit` la
+// « Réalisations ». `addWorks` ouvre la même fenêtre directement sur l'ajout. `create` ouvre la fenêtre d'ajout, `edit` la
 // fenêtre « Modifier la fiche » (la même, préremplie), `changePhoto` la fenêtre « Changer la photo » (aussi appelée
 // par la pastille du portrait du panneau, qui n'a plus de pied « Modifier » / « Supprimer ») et `remove` la
 // confirmation de suppression, la même que celle de l'action groupée de la sélection. Mêmes noms que les actions groupées de
@@ -43,6 +43,13 @@ export function useDecoratorRowActions({
     () => ({
       showWorks: (decorator: Decorator) =>
         open(decoratorWorksWindow(decorator, { canUpdate: canUpdateWorks })),
+      addWorks: (decorator: Decorator) =>
+        open(
+          decoratorWorksWindow(decorator, {
+            canUpdate: canUpdateWorks,
+            view: "manage",
+          })
+        ),
       create: () =>
         open({
           components: (

@@ -7,6 +7,7 @@ import { toFullName } from "@/lib/full-name"
 import type { DecoratorRowActions } from "../../hooks/use-decorator-row-actions"
 import { formatDecoratorDate } from "../../services/decorators.utils"
 import type { DecoratorAbilities } from "../../types/decorator"
+import { AddDecoratorWorksAction } from "./add-decorator-works-action"
 import { DecoratorIdentityCell } from "./decorator-cells"
 import { DecoratorWorksButton } from "./decorator-works-button"
 import { ChangeDecoratorPhotoAction } from "./change-decorator-photo-action"
@@ -54,7 +55,11 @@ const baseColumns = ({
           helper.accessor("worksCount", {
             header: DECORATOR.column.works,
             enableSorting: false,
-            meta: { label: DECORATOR.column.works },
+            meta: {
+              label: DECORATOR.column.works,
+              headerClassName: "text-center",
+              cellClassName: "text-center",
+            },
             cell: ({ row }) => (
               <DecoratorWorksButton
                 decorator={row.original}
@@ -115,7 +120,7 @@ const baseColumns = ({
   ])
 
 // Les colonnes de la page : celles du tableau, puis la colonne d'actions (un seul composant, le menu « ⋮ » de
-// la ligne) : « Changer la photo », « Modifier », puis **« Supprimer », toujours en dernier**
+// la ligne) : « Ajouter des réalisations », « Changer la photo », « Modifier », puis **« Supprimer », toujours en dernier**
 // (`convention-requetes.md`, « Actions de ligne »). Une action refusée par les droits est omise. Sans aucun
 // droit d'action, la colonne n'existe pas. Les droits ne changent pas en cours de page : à construire une
 // fois (`useMemo`) pour garder une référence stable à TanStack Table.
@@ -134,7 +139,10 @@ export function createDecoratorColumns({
     canUpdateWorks: abilities.canUpdateWorks,
   })
   const canAct =
-    abilities.canUpdate || abilities.canUpdatePhoto || abilities.canDelete
+    abilities.canUpdateWorks ||
+    abilities.canUpdate ||
+    abilities.canUpdatePhoto ||
+    abilities.canDelete
   if (!canAct) return columns
 
   return [
@@ -142,6 +150,13 @@ export function createDecoratorColumns({
     createActionsColumn<Decorator>({
       getLabel: toFullName,
       getActions: (decorator) => [
+        abilities.canUpdateWorks && (
+          <AddDecoratorWorksAction
+            key="add-works"
+            decorator={decorator}
+            onRequest={actions.addWorks}
+          />
+        ),
         abilities.canUpdatePhoto && (
           <ChangeDecoratorPhotoAction
             key="change-photo"
