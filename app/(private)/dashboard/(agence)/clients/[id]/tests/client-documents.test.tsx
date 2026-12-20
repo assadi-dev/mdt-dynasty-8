@@ -301,9 +301,17 @@ describe("l'ajout", { timeout: 15_000 }, () => {
       await screen.findByText(name, {}, { timeout: INTAKE_TIMEOUT })
     }
   }
-  // « Suivant » : la validation de l'étape est asynchrone ; on attend les champs de la seconde.
+  // « Suivant » : la validation de l'étape est asynchrone, et l'étape quittée reste dans la page le temps de sa sortie
+  // (`StepTransition`). On attend son départ, sinon ses croix « Retirer » sont encore là, puis les champs de la seconde.
   async function next(dialog: HTMLElement) {
     click(within(dialog).getByRole("button", { name: "Suivant" }))
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", {
+          name: "Cliquez ou glissez vos fichiers ici",
+        })
+      ).not.toBeInTheDocument()
+    )
     return screen.findAllByLabelText("Titre (facultatif)")
   }
   const pdf = (name: string, size = 10) => file(name, "application/pdf", size)
