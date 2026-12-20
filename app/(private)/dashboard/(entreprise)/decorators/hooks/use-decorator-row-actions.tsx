@@ -7,6 +7,10 @@ import { useModalController } from "@/hooks/use-modal-controller"
 
 import { ChangeDecoratorPhotoModal } from "../components/modal/change-decorator-photo-modal"
 import { DecoratorFormModal } from "../components/modal/decorator-form-modal"
+import {
+  DECORATOR_WORKS_MODAL,
+  DecoratorWorksModal,
+} from "../components/modal/decorator-works-modal"
 import type { DecoratorAbilities } from "../types/decorator"
 import { useDeleteDecoratorsModal } from "./use-delete-decorators-modal"
 
@@ -20,7 +24,8 @@ export const DECORATOR_FORM_MODAL = {
   disablePointerDismissal: true,
 } as const
 
-// Les actions du menu « ⋮ » d'une ligne et du panneau de détail. `create` ouvre la fenêtre d'ajout, `edit` la
+// Les actions du menu « ⋮ » d'une ligne et du panneau de détail, et `showWorks`, le bouton de la colonne
+// « Réalisations ». `create` ouvre la fenêtre d'ajout, `edit` la
 // fenêtre « Modifier la fiche » (la même, préremplie), `changePhoto` la fenêtre « Changer la photo » (aussi appelée
 // par la pastille du portrait du panneau, qui n'a plus de pied « Modifier » / « Supprimer ») et `remove` la
 // confirmation de suppression, la même que celle de l'action groupée de la sélection. Mêmes noms que les actions groupées de
@@ -39,6 +44,11 @@ export function useDecoratorRowActions({
 
   return useMemo(
     () => ({
+      showWorks: (decorator: Decorator) =>
+        open({
+          components: <DecoratorWorksModal decorator={decorator} />,
+          ...DECORATOR_WORKS_MODAL,
+        }),
       create: () =>
         open({
           components: (

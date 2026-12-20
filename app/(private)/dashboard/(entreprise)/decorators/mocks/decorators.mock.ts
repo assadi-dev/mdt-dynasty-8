@@ -15,6 +15,7 @@ import {
   type UpdateDecoratorDto,
   type UpdateDecoratorPhotoDto,
   type Decorator,
+  type DecoratorWork,
   type ListDecoratorsDto,
 } from "@/features/decorators/dto/schema"
 import { ValidationError } from "@/lib/errors"
@@ -178,13 +179,36 @@ function seedDecorators(): Decorator[] {
         decorationType,
         photoId: photo ? `mock-media-${index + 1}` : null,
         photoUrl: photo ? `/mocks/decorators/${photo}` : null,
-        worksCount: 0,
+        worksCount: SEED_WORKS[index] ?? 0,
         createdAt,
         updatedAt: createdAt,
       }
     }
   )
 }
+
+// Les réalisations fictives : les photos des biens de la maquette, pour les premiers décorateurs seulement.
+const WORK_FILES = [
+  "loft-atelier-sud",
+  "villa-celeste",
+  "penthouse-belvedere",
+  "maison-des-remparts",
+  "penthouse-odeon",
+  "villa-solaria",
+  "villa-aurore",
+  "domaine-des-cypres",
+  "duplex-horizon",
+]
+// Nombre d'images par rang dans `SEED` ; les autres n'en ont pas.
+const SEED_WORKS: Record<number, number> = { 0: 9, 2: 4, 3: 1 }
+
+const mockWorks = (count: number): DecoratorWork[] =>
+  WORK_FILES.slice(0, count).map((name, index) => ({
+    id: `mock-work-${name}`,
+    name: `${name}.jpg`,
+    position: index + 1,
+    url: `/mocks/properties/${name}.jpg`,
+  }))
 
 // Le « serveur » : remplacé à chaque écriture, jamais modifié sur place.
 let store = seedDecorators()
@@ -268,6 +292,14 @@ export const DecoratorsMock = {
     const decorator = store.find(({ id }) => id === decoratorId)
     if (!decorator) throw new NotFound(NOT_FOUND)
     return copy(decorator)
+  },
+
+  async listWorks(id: string) {
+    await wait()
+    const decoratorId = unwrap(decoratorIdSchema.safeParse(id))
+    const decorator = store.find(({ id }) => id === decoratorId)
+    if (!decorator) throw new NotFound(NOT_FOUND)
+    return mockWorks(decorator.worksCount)
   },
 
   async create(dto: CreateDecoratorDto) {

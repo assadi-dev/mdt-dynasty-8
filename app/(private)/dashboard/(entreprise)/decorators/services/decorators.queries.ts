@@ -8,4 +8,5 @@ export const DECORATORS = {
   collectionPage: (query: ListDecoratorsDto) =>
     [...COLLECTION, "page", query] as const,
   detail: (id: string) => ["decorators", "detail", id] as const,
+  works: (id: string) => ["decorators", "works", id] as const,
 } as const

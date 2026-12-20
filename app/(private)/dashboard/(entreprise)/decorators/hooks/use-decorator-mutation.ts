@@ -119,6 +119,7 @@ export function useDecoratorMutation() {
     mutationFn: (id: string) => removeDecoratorApi(id),
     onSuccess: (_data, id) => {
       queryClient.removeQueries({ queryKey: DECORATORS.detail(id) })
+      queryClient.removeQueries({ queryKey: DECORATORS.works(id) })
       queryClient.invalidateQueries({ queryKey: DECORATORS.collection })
       toast.success({ title: DECORATOR.success.delete })
     },
@@ -135,8 +136,13 @@ export function useDecoratorMutation() {
   const removeMany = useMutation({
     mutationFn: (ids: string[]) => removeDecoratorsApi(ids),
     onSuccess: (result) => {
-      result.success.forEach((id) =>
+      result.success.forEach((id) => {
         queryClient.removeQueries({ queryKey: DECORATORS.detail(id) })
+        queryClient.removeQueries({ queryKey: DECORATORS.works(id) })
+      })
+      // Un décorateur gardé a pu perdre une partie de ses réalisations.
+      result.fail.forEach(({ id }) =>
+        queryClient.invalidateQueries({ queryKey: DECORATORS.works(id) })
       )
       queryClient.invalidateQueries({ queryKey: DECORATORS.collection })
       if (result.fail.length === 0) {

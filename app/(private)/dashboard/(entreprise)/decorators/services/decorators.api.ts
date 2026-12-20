@@ -4,6 +4,7 @@ import {
   DELETE_MANY_DECORATORS_MAX,
   DecoratorCollectionSchema,
   DecoratorSchema,
+  DecoratorWorkListSchema,
   DeleteManyDecoratorsResultSchema,
   type CreateDecoratorDto,
   type ListDecoratorsDto,
@@ -49,6 +50,17 @@ export const fetchDecoratorApi = async (id: string, signal?: AbortSignal) => {
   const response = await fetch(itemUrl(id), { signal })
   if (!response.ok) throw await readHttpError(response)
   return DecoratorSchema.parse(await response.json())
+}
+
+// Les réalisations d'un décorateur, dans l'ordre (`decorator:read`) : NotFound s'il n'existe pas (ou plus).
+export const fetchDecoratorWorksApi = async (
+  id: string,
+  signal?: AbortSignal
+) => {
+  if (USE_DECORATORS_MOCK) return DecoratorsMock.listWorks(id)
+  const response = await fetch(`${itemUrl(id)}/works`, { signal })
+  if (!response.ok) throw await readHttpError(response)
+  return DecoratorWorkListSchema.parse(await response.json())
 }
 
 // L'API répond 201 avec le décorateur créé. La photo, facultative, se pose par `updateDecoratorPhotoApi`.

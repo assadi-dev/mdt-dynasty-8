@@ -9,4 +9,6 @@ export type DecoratorAbilities = {
   canUpdatePhoto: boolean
   // Supprimer un décorateur : `decorator:delete`.
   canDelete: boolean
+  // Voir ses réalisations (colonne et fiche) : `decorator:read`.
+  canViewWorks: boolean
 }

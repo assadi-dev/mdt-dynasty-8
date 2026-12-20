@@ -7,6 +7,7 @@ import {
   createDecoratorApi,
   fetchDecoratorApi,
   fetchDecoratorCollectionApi,
+  fetchDecoratorWorksApi,
   removeDecoratorApi,
   removeDecoratorsApi,
   updateDecoratorApi,
@@ -26,6 +27,7 @@ const mock = vi.hoisted(() => ({
   uploadPhoto: vi.fn(),
   remove: vi.fn(),
   removeMany: vi.fn(),
+  listWorks: vi.fn(),
 }))
 
 vi.mock("@/lib/upload-picture", () => ({ uploadPictureApi: upload }))
@@ -43,6 +45,7 @@ vi.mock("../mocks/decorators.mock", () => ({
     uploadPhoto: mock.uploadPhoto,
     remove: mock.remove,
     removeMany: mock.removeMany,
+    listWorks: mock.listWorks,
   },
 }))
 
@@ -146,6 +149,34 @@ describe("fetchDecoratorApi", () => {
       respond({ message: "Décorateur introuvable.", reason: "NOT_FOUND" }, 404)
     )
     await expect(fetchDecoratorApi("x")).rejects.toMatchObject({ code: 404 })
+  })
+})
+
+describe("fetchDecoratorWorksApi", () => {
+  const works = [
+    { id: "m1", name: "a.jpg", position: 1, url: "/api/v1/media?key=a" },
+  ]
+
+  test("lit les réalisations du décorateur, l'id encodé dans l'URL", async () => {
+    fetchMock.mockResolvedValue(respond(works))
+    expect(await fetchDecoratorWorksApi("a/b")).toEqual(works)
+    expect(fetchMock.mock.calls[0][0]).toBe("/api/v1/decorator/a%2Fb/works")
+  })
+
+  test("un refus de l'API lève l'erreur typée, avec son message", async () => {
+    fetchMock.mockResolvedValue(
+      respond({ message: "Décorateur introuvable." }, 404)
+    )
+    await expect(fetchDecoratorWorksApi("x")).rejects.toThrow(
+      "Décorateur introuvable."
+    )
+  })
+
+  test("avec le mock activé : aucun réseau", async () => {
+    mock.enabled = true
+    mock.listWorks.mockResolvedValue(works)
+    expect(await fetchDecoratorWorksApi("x")).toEqual(works)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
 

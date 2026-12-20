@@ -39,6 +39,7 @@ vi.mock("../hooks/use-decorators-selection-actions", () => ({
   useDecoratorsSelectionActions: () => selectionActions,
 }))
 const rowActions = vi.hoisted(() => ({
+  showWorks: vi.fn(),
   create: vi.fn(),
   edit: vi.fn(),
   changePhoto: vi.fn(),
@@ -53,12 +54,14 @@ const ALL: DecoratorAbilities = {
   canUpdate: true,
   canUpdatePhoto: true,
   canDelete: true,
+  canViewWorks: true,
 }
 const NONE: DecoratorAbilities = {
   canCreate: false,
   canUpdate: false,
   canUpdatePhoto: false,
   canDelete: false,
+  canViewWorks: false,
 }
 
 // jsdom n'a pas de `matchMedia` : on simule l'écran (`screenState.wide` : vue large, panneau possible).

@@ -33,6 +33,7 @@ const ABILITIES: DecoratorAbilities = {
   canUpdate: true,
   canUpdatePhoto: true,
   canDelete: true,
+  canViewWorks: true,
 }
 
 const removeOne = vi.mocked(removeDecoratorApi)

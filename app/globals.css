@@ -112,6 +112,27 @@
     );
 }
 
+/* Le voile d'une fiche « affiche de film » (réalisations d'un décorateur) : l'image fond dans la carte, qui porte le
+   texte. Il suit le thème ; en clair il monte plus haut, pour rester lisible sur une image sombre (réglé par
+   `--veil-*` en sombre, sur l'élément). */
+@utility bg-scrim-poster {
+    background-image:
+        linear-gradient(
+            to top,
+            var(--card) 1%,
+            color-mix(in srgb, var(--card) var(--veil-mid, 95%), transparent)
+                var(--veil-mid-at, 42%),
+            color-mix(in srgb, var(--card) 25%, transparent)
+                var(--veil-top-at, 74%),
+            color-mix(in srgb, var(--card) 30%, transparent) 100%
+        ),
+        linear-gradient(
+            to right,
+            color-mix(in srgb, var(--card) 78%, transparent) 0%,
+            transparent 68%
+        );
+}
+
 @utility bg-scrim-hero-bottom {
     background-image: linear-gradient(
         to bottom,

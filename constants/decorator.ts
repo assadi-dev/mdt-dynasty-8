@@ -7,6 +7,7 @@ export const DECORATOR = {
   // En-têtes des colonnes, aussi affichés dans le menu « Colonnes ».
   column: {
     decorator: "Décorateur",
+    works: "Réalisations",
     phone: "Téléphone",
     experience: "Expérience",
     decorationType: "Type de décoration",
@@ -68,6 +69,28 @@ export const DECORATOR = {
     description: "Portrait 3:4 : la photo est recadrée avant l'envoi.",
     submit: "Enregistrer la photo",
     saving: "Enregistrement…",
+  },
+  // Les réalisations : le bouton de la colonne et la fiche « affiche de film » qu'il ouvre.
+  works: {
+    // « Voir les 9 réalisations de Rose De Bellombre »
+    open: (count: number, name: string) =>
+      count === 0
+        ? `Voir les réalisations de ${name} (aucune pour l'instant)`
+        : count === 1
+          ? `Voir la réalisation de ${name}`
+          : `Voir les ${count} réalisations de ${name}`,
+    eyebrow: "Décorateur d'intérieur",
+    title: "Réalisations",
+    photoAlt: (name: string) => `Photo de ${name}`,
+    tile: (index: number, total: number) =>
+      `Voir la réalisation ${index} sur ${total}`,
+    loading: "Chargement des réalisations…",
+    empty: {
+      title: "Aucune réalisation pour l'instant",
+      description: "Les images de ses décorations apparaîtront ici.",
+    },
+    error: "Impossible de charger les réalisations.",
+    retry: "Réessayer",
   },
   // Sous le nom, dans la cellule « Décorateur » : l'email, ou rien.
   noEmail: "Sans email",

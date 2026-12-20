@@ -8,6 +8,7 @@ import type { DecoratorRowActions } from "../../hooks/use-decorator-row-actions"
 import { formatDecoratorDate } from "../../services/decorators.utils"
 import type { DecoratorAbilities } from "../../types/decorator"
 import { DecoratorIdentityCell } from "./decorator-cells"
+import { DecoratorWorksButton } from "./decorator-works-button"
 import { ChangeDecoratorPhotoAction } from "./change-decorator-photo-action"
 import { DeleteDecoratorAction } from "./delete-decorator-action"
 import { EditDecoratorAction } from "./edit-decorator-action"
@@ -20,17 +21,20 @@ const FREE_TEXT = `${SOFT} max-w-[220px] truncate`
 
 const orNoValue = (value: string) => value || DECORATOR.noValue
 
-// Les colonnes de la maquette (`maquette/decisions/bo-decorateurs.md`) : Décorateur, Téléphone, Expérience,
-// Type de décoration, puis les dates : « Ajouté le » (tri par défaut, la plus récente d'abord) et « Modifié
+// Les colonnes de la maquette (`maquette/decisions/bo-decorateurs.md`) : Décorateur, Réalisations (le bouton
+// qui ouvre la fiche), Téléphone, Expérience, Type de décoration, puis les dates : « Ajouté le » (tri par défaut, la plus récente d'abord) et « Modifié
 // le ». « Temps de création » et « Modifié le » sont masquées par défaut (`use-decorators-table.ts`).
 // L'id d'une colonne triable est un champ de `DECORATOR_SORT_FIELDS` (« Décorateur » se trie par nom) ; les
 // autres déclarent `enableSorting: false`. La cellule « Décorateur » ouvre le panneau de détail. À construire
 // une fois par page (`useMemo`) : une référence stable à TanStack Table.
 const baseColumns = ({
   onOpen,
+  onShowWorks,
 }: {
   // Ouvre le panneau de détail (référence stable : `useDecoratorPanel`) ; absent en vue mobile.
   onOpen?: (decoratorId: string) => void
+  // Ouvre la fiche des réalisations ; absent sans `decorator:read`, et la colonne avec.
+  onShowWorks?: (decorator: Decorator) => void
 }) =>
   helper.columns([
     helper.accessor("lastName", {
@@ -43,6 +47,21 @@ const baseColumns = ({
         <DecoratorIdentityCell decorator={row.original} onOpen={onOpen} />
       ),
     }),
+    ...(onShowWorks
+      ? helper.columns([
+          helper.accessor("worksCount", {
+            header: DECORATOR.column.works,
+            enableSorting: false,
+            meta: { label: DECORATOR.column.works },
+            cell: ({ row }) => (
+              <DecoratorWorksButton
+                decorator={row.original}
+                onOpen={onShowWorks}
+              />
+            ),
+          }),
+        ])
+      : []),
     helper.accessor("phone", {
       header: DECORATOR.column.phone,
       enableSorting: false,
@@ -106,7 +125,10 @@ export function createDecoratorColumns({
   actions: DecoratorRowActions
   onOpen?: (decoratorId: string) => void
 }) {
-  const columns = baseColumns({ onOpen })
+  const columns = baseColumns({
+    onOpen,
+    onShowWorks: abilities.canViewWorks ? actions.showWorks : undefined,
+  })
   const canAct =
     abilities.canUpdate || abilities.canUpdatePhoto || abilities.canDelete
   if (!canAct) return columns
