@@ -279,7 +279,12 @@ et le retrait à l'écran restent à faire.
 ### L'écran (lot D)
 
 - **Colonne** pour qui a `decorator:read` ; la fenêtre lit `listWorks` à l'ouverture. L'affiche prend la première
-  image reçue ; sans réalisation, le portrait flouté.
+  image reçue ; sans réalisation, la couleur dominante de sa photo.
+- **Couleur dominante** (demandée le 20/12/2026, à la place du portrait flouté) : `fast-average-color`, lue dans le
+  navigateur (`hooks/use-dominant-color.ts`). **Les presque blancs et les presque noirs sont écartés** : sinon un ciel ou
+  une ombre l'emportent et le haut reste gris. Posée sous le voile, sans son dégradé de côté (`--veil-side: 0%`), qui ne
+  protège le texte que d'une image. Sans photo ou photo illisible : le fond de carte. La photo doit venir de la même
+  origine (`/api/v1/media`), sans quoi le canevas est interdit de lecture.
 - **La fiche suit le thème** : voile `bg-scrim-poster` (`app/globals.css`), construit sur `var(--card)`.
 - **Visionneuse ouverte depuis une fenêtre : `useViewerOverModal`** (`hooks/`), partagé avec les documents d'un
   client. Elle se pose hors de la fenêtre, qui garde le focus : sans ce hook, Échap fermerait aussi la fiche, un clic

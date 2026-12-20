@@ -118,7 +118,8 @@ viennent au lot E.
   images en mosaïque (4 colonnes dès 768 px, 3 dès 480 px, 2 en dessous), ouvertes en grand au clic.
 - **Un clic à côté ne ferme pas la fiche** (demandé le 20/12/2026) : croix ou Échap seulement.
 - **La fiche suit le thème** : claire en Ivoire et dynasty, sombre en lux. Aucune variante sombre forcée.
-- **Sans réalisation** : le portrait flouté en fond, un état vide et « Ajouter des réalisations ».
+- **Sans réalisation** : en haut, la couleur dominante de sa photo, fondue dans la carte (remplace le portrait flouté de
+  la trame, demandé le 20/12/2026), un état vide et « Ajouter des réalisations ».
 - **Gérer les images** (dans la même fenêtre) : dépôt, collage, réordonnancement, retrait ; la 1ʳᵉ est l'affiche ;
   30 images, 800 Ko chacune.
 - **Suppression d'un décorateur** : la confirmation annonce les réalisations effacées définitivement.

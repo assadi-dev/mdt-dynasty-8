@@ -36,6 +36,8 @@
   `GtaMap` (`components/shared/Map/`), repères en coordonnées du jeu — cf. `decisions/carte.md`.
 - **AWS SDK v3** (`@aws-sdk/client-s3`, `@aws-sdk/s3-request-presigner`) côté serveur pour
   signer les uploads et gérer les objets. MinIO en local, compatible S3 en prod.
+- **fast-average-color** : la couleur dominante d'une photo, lue dans le navigateur (fiche des réalisations d'un
+  décorateur sans image). Même origine seulement (canevas).
 - **Zod 4** pour les DTO des features et la validation de l'environnement (`core/env.ts`).
 - **React Hook Form 7** + `@hookform/resolvers/zod` pour les formulaires : le resolver
   reprend le **même schéma** que le DTO de la feature (`features/<x>/dto/schema.ts`),
