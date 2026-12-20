@@ -108,7 +108,7 @@ test("la page des décorateurs se charge sans compte, avec la navbar, ses cartes
   }
 })
 
-test("la route publique ne rend que la projection publique, triée par nom de A à Z par défaut", async ({
+test("la route publique ne rend que la projection publique, les plus récents d'abord par défaut", async ({
   request,
 }) => {
   const response = await request.get(`${CATALOG_ROUTE}?pageSize=50`)
@@ -118,17 +118,18 @@ test("la route publique ne rend que la projection publique, triée par nom de A 
     expect(Object.keys(item).sort()).toEqual(PUBLIC_KEYS)
   }
 
-  // Le défaut est le nom de A à Z : le même ordre que le tri demandé en clair ; `desc` le renverse.
+  // Le défaut est la date d'inscription, les plus récents d'abord : le même ordre que le tri demandé en clair ; `asc`
+  // le renverse.
   const explicit: CatalogPage = await (
     await request.get(
-      `${CATALOG_ROUTE}?pageSize=50&orderBy=lastName&orderDirection=asc`
+      `${CATALOG_ROUTE}?pageSize=50&orderBy=createdAt&orderDirection=desc`
     )
   ).json()
   expect(explicit.items.map((item) => item.id)).toEqual(
     body.items.map((item) => item.id)
   )
   const reversed: CatalogPage = await (
-    await request.get(`${CATALOG_ROUTE}?pageSize=50&orderDirection=desc`)
+    await request.get(`${CATALOG_ROUTE}?pageSize=50&orderDirection=asc`)
   ).json()
   expect(reversed.items.map((item) => item.id)).toEqual(
     body.items.map((item) => item.id).reverse()
@@ -348,22 +349,22 @@ test("le tri change tout de suite la liste et s'écrit dans l'URL", async ({
   page,
   request,
 }) => {
-  const recent: CatalogPage = await (
+  const sorted: CatalogPage = await (
     await request.get(
-      `${CATALOG_ROUTE}?pageSize=12&orderBy=createdAt&orderDirection=desc`
+      `${CATALOG_ROUTE}?pageSize=12&orderBy=lastName&orderDirection=asc`
     )
   ).json()
-  test.skip(recent.items.length < 2, "Trop peu de décorateurs pour trier.")
+  test.skip(sorted.items.length < 2, "Trop peu de décorateurs pour trier.")
 
   await page.goto("/decorators")
-  await expect(sortSelect(page)).toContainText("Ordre alphabétique")
+  await expect(sortSelect(page)).toContainText("Plus récents")
   await sortSelect(page).click()
-  await page.getByRole("option", { name: "Plus récents" }).click()
+  await page.getByRole("option", { name: "Ordre alphabétique" }).click()
 
-  await expect(page).toHaveURL(/\?orderBy=createdAt&orderDirection=desc$/)
+  await expect(page).toHaveURL(/\?orderBy=lastName&orderDirection=asc$/)
   await expect
     .poll(() => cardNames(page))
-    .toEqual(recent.items.map((item) => `${item.firstName} ${item.lastName}`))
+    .toEqual(sorted.items.map((item) => `${item.firstName} ${item.lastName}`))
 })
 
 test("un lien partagé rouvre la page avec sa recherche et son tri, dès le HTML du serveur", async ({
@@ -372,7 +373,7 @@ test("un lien partagé rouvre la page avec sa recherche et son tri, dès le HTML
 }) => {
   const target = await firstDecorator(request)
   test.skip(!target, "Aucun décorateur en base.")
-  const query = `search=${encodeURIComponent(target.firstName)}&orderBy=createdAt&orderDirection=desc`
+  const query = `search=${encodeURIComponent(target.firstName)}&orderBy=lastName&orderDirection=asc`
   const expected: CatalogPage = await (
     await request.get(`${CATALOG_ROUTE}?pageSize=12&${query}`)
   ).json()
@@ -383,7 +384,7 @@ test("un lien partagé rouvre la page avec sa recherche et son tri, dès le HTML
 
   await page.goto(`/decorators?${query}`)
   await expect(searchField(page)).toHaveValue(target.firstName)
-  await expect(sortSelect(page)).toContainText("Plus récents")
+  await expect(sortSelect(page)).toContainText("Ordre alphabétique")
   await expect
     .poll(() => cardNames(page))
     .toEqual(expected.items.map((item) => `${item.firstName} ${item.lastName}`))

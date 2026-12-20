@@ -28,7 +28,7 @@ export const CATALOG_DECORATORS_SEARCH_DEBOUNCE_MS = 500
 // L'état d'URL de la page, **sous les noms du DTO de liste** (`listCatalogDecoratorsSchema`) : `search`, `orderBy`,
 // `orderDirection`. Mêmes parseurs côté serveur (`loadCatalogDecoratorsSearchParams`, le préchargement de `page.tsx`) et
 // côté navigateur (`useCatalogDecoratorsList`) : les deux calculent la même requête, donc la même clé de cache. Les valeurs
-// par défaut (recherche vide, nom de A à Z) ne s'écrivent pas dans l'URL (`clearOnDefault`, le comportement de nuqs 2) ;
+// par défaut (recherche vide, plus récents) ne s'écrivent pas dans l'URL (`clearOnDefault`, le comportement de nuqs 2) ;
 // une valeur illisible (`orderBy=phone`, `orderDirection=haut`) est ignorée : la page s'ouvre sur le défaut.
 export const CATALOG_DECORATORS_SEARCH_PARAMS = {
   search: parseAsString.withDefault(""),
@@ -70,10 +70,10 @@ export function toCatalogDecoratorsQuery({
 // Dans l'ordre du menu. Les quatre couples possibles ont chacun leur choix : toute URL lisible en désigne un. Ajouter un
 // tri, c'est une entrée ici et son libellé dans `CATALOG.decoratorsPage.panel.sorts`.
 export const CATALOG_DECORATOR_SORTS = {
-  alphabetical: { orderBy: "lastName", orderDirection: "asc" },
-  alphabeticalReverse: { orderBy: "lastName", orderDirection: "desc" },
   recent: { orderBy: "createdAt", orderDirection: "desc" },
   oldest: { orderBy: "createdAt", orderDirection: "asc" },
+  alphabetical: { orderBy: "lastName", orderDirection: "asc" },
+  alphabeticalReverse: { orderBy: "lastName", orderDirection: "desc" },
 } as const satisfies Record<
   string,
   Pick<CatalogDecoratorsSearchParams, "orderBy" | "orderDirection">
@@ -85,9 +85,8 @@ export const CATALOG_DECORATOR_SORT_KEYS = Object.keys(
   CATALOG_DECORATOR_SORTS
 ) as CatalogDecoratorSort[]
 
-// Le choix par défaut, celui de l'API : par nom, de A à Z.
-export const DEFAULT_CATALOG_DECORATOR_SORT: CatalogDecoratorSort =
-  "alphabetical"
+// Le choix par défaut, celui de l'API : les plus récents.
+export const DEFAULT_CATALOG_DECORATOR_SORT: CatalogDecoratorSort = "recent"
 
 // Le choix de tri que l'URL désigne.
 export function toCatalogDecoratorSort({

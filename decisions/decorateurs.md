@@ -159,7 +159,7 @@ back-office (`DetailSection`, `DetailField`) : **Coordonnées** (téléphone, em
   téléphone, l'email, l'expérience et le temps de création moyen d'un décorateur ; ils restent **absents de la liste**.
 - **Lues à la demande, un décorateur à la fois** : `DecoratorsServicesImpl.catalogDetail(id)` (`GET
   /api/v1/decorator/[id]/catalog`), **sans session ni permission**, rend `PublicDecoratorDetail` (`PublicDecorator` +
-  `phone`, `email`, `experience`, `averageCreationTime`, textes absents vides). Les listes (`latest`, `catalogCollections`,
+  `phone`, `email`, `experience`, `averageCreationTime`, textes absents vides, et `works` depuis le 20/12/2026). Les listes (`latest`, `catalogCollections`,
   le HTML préchargé de la page, le carrousel de l'accueil) gardent `PublicDecorator`, sans coordonnées : un robot ou un
   curieux ne les récupère pas d'un coup, il faut ouvrir chaque fiche. **La recherche publique ne cherche toujours pas dans
   les coordonnées** (`findCatalogPage`, inchangé) : essayer des numéros ne dirait pas qui existe.
@@ -208,14 +208,14 @@ styles », ni le bouton « Valider ».
   suite** (nouvelle option `flushWhen` de `useDebouncedValue`, sans effet sur ses autres usages) : « Effacer la recherche »
   ou un champ vidé à la main rendent la liste entière sans attendre, et la frappe qui suit repart du délai.
 - **Tri** : quatre choix, appliqués tout de suite (`CATALOG_DECORATOR_SORTS`, `Record` de couples `orderBy` /
-  `orderDirection`) : « Ordre alphabétique » (nom de A à Z, **par défaut**, comme la capture), « Ordre alphabétique
-  inversé », « Plus récents » (inscription décroissante), « Plus anciens ». Le nom trie par `lastName`, départagé par
+  `orderDirection`), dans l'ordre du menu : « Plus récents » (inscription décroissante, **par défaut** depuis le
+  20/12/2026 ; auparavant le nom de A à Z), « Plus anciens », « Ordre alphabétique », « Ordre alphabétique inversé ». Le nom trie par `lastName`, départagé par
   `firstName` dans le même sens, puis `id` (`paginations` accepte maintenant plusieurs colonnes pour un champ de tri). Le
   DTO n'accepte que `lastName` et `createdAt` (`CATALOG_DECORATOR_SORT_FIELDS`) ; une autre valeur répond 400.
 - **URL** : `search`, `orderBy`, `orderDirection`, aux noms du DTO, mêmes parseurs côté serveur (`nuqs/server`,
   `createLoader`) et navigateur (`catalog-decorators.utils.ts`). Les valeurs par défaut ne s'écrivent pas, paramètre par
-  paramètre (`clearOnDefault`) : « Plus anciens » donne `?orderBy=createdAt`, « Ordre alphabétique inversé »
-  `?orderDirection=desc`. Une valeur illisible est ignorée. Chaque requête a sa clé de cache : changer la recherche ou le tri
+  paramètre (`clearOnDefault`) : « Plus anciens » donne `?orderDirection=asc`, « Ordre alphabétique inversé »
+  `?orderBy=lastName`. Une valeur illisible est ignorée. Chaque requête a sa clé de cache : changer la recherche ou le tri
   repart d'une liste neuve, et la grille se remonte à l'arrivée des nouveaux résultats.
 - **Textes** : `CATALOG.decoratorsPage.panel` et `.empty` (`constants/catalog.ts`). Libellés des tris et tri par défaut
   modifiables en un seul endroit.
@@ -263,12 +263,13 @@ faits : **A** (table et métier), **B** (effacement à la suppression), **C** (r
   suppression d'un décorateur en aura besoin sans cycle d'imports.
 - **Une seule écriture, la liste entière** : `replaceWorks(id, { mediaIds })` (`decorator:update-works`) ajoute,
   retire et réordonne. 30 images au plus, 2 Mo chacune (800 Ko jusqu'au 20/12/2026). Lecture : `listWorks` (`decorator:read`), adresses qui
-  exigent une session (ces images ne sont pas publiques).
+  exigent une session. **Les images, elles, sont publiques** depuis le 20/12/2026 (section « Réalisations au
+  catalogue » ci-dessous).
 - **Un fichier ne devient réalisation que s'il a été envoyé dans `photos/decorators/works/`** : retirer détruit le
   fichier, on ne doit pas pouvoir y rattacher le document d'un client. Tout est vérifié avant le premier effacement.
 - **Effacement : le fichier, puis la liaison, puis la ligne `medias`** (douce). Si le stockage garde un fichier, sa
   ligne reste, rien n'est ajouté ni réordonné, et l'appel lève `BadGateway` : il se rejoue.
-- **`worksCount`** dans `Decorator` (sous-requête ; donc public comme `collections`), absent des projections publiques.
+- **`worksCount`** dans `Decorator` (sous-requête ; donc public comme `collections`), absent des projections publiques de la liste.
 - **Journal** : `decorator.updated`, champ « Réalisations » (ajoutées, retirées). Un réordonnancement n'écrit rien.
 - **Suppression d'un décorateur** (`delete`, `deleteMany`) : ses fichiers sont effacés **d'abord**. S'il en reste un
   (stockage en panne), le décorateur **n'est pas supprimé** (`BadGateway`, ou `fail` avec sa raison) : on rejoue. Sans
@@ -324,6 +325,19 @@ réordonnancement au doigt sur un vrai téléphone (souris et clavier seulement)
 2. Vérifier les droits dans la page Rôles. Un rôle qui a `decorator:*` (le Patron par défaut) a
    `decorator:update-works` d'office. `pnpm db:seed` ne l'ajoute pas à un rôle qui a déjà un droit sur les
    décorateurs : il se coche à la main.
+
+### Réalisations au catalogue (20/12/2026)
+
+Demandé par l'utilisateur : « Voir les réalisations » dans la fenêtre d'un décorateur de `/decorators`, **grisé** quand il
+n'en a pas, sans « Gérer les images ».
+
+- **Les images deviennent publiques** : `catalogDetail` rend `works` (`{ id, url }`, dans l'ordre, jamais le nom du fichier)
+  et `/api/v1/media` les sert sans compte (`isPublicWork`, à côté de `isPublicPhoto`). Retirer une image ou supprimer le
+  décorateur l'efface, donc la retire aussi du catalogue. Les listes publiques n'en portent rien.
+- **Même fiche qu'au back-office, en lecture seule** : l'affiche, la mosaïque et la fiche sont passées dans
+  `components/shared/DecoratorWorks/` (`useDominantColor` dans `hooks/`). Sans `onManage`, aucun bouton d'ajout ni de
+  gestion ; `back` ajoute la flèche « Revenir à la fiche ». Côté catalogue : `components/modal/decorator-works-modal.tsx`.
+- Un clic à côté ne ferme pas la fenêtre des réalisations (la croix et Échap, si).
 
 ## À faire
 

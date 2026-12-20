@@ -166,6 +166,23 @@ export const DecoratorsReadRepositoriesImpl: IDecoratorsReadRepository = {
     return rows.map(rowFactory)
   },
 
+  async isWork(mediaId) {
+    const [row] = await db
+      .select({ id: decoratorWorks.id })
+      .from(decoratorWorks)
+      .innerJoin(decorators, eq(decorators.id, decoratorWorks.decoratorId))
+      .innerJoin(medias, eq(medias.id, decoratorWorks.mediaId))
+      .where(
+        and(
+          eq(decoratorWorks.mediaId, mediaId),
+          notDeleted,
+          isNull(medias.deletedAt)
+        )
+      )
+      .limit(1)
+    return row !== undefined
+  },
+
   async isPhoto(mediaId) {
     const [row] = await db
       .select({ id: decorators.id })

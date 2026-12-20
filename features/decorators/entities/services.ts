@@ -16,7 +16,7 @@ import type {
   UpdateDecoratorPhotoDto,
 } from "../dto/schema"
 
-// Sauf `collections`, `latest`, `catalogCollections`, `catalogDetail` et `isPublicPhoto`, publics, chaque méthode vérifie d'abord la session et la permission
+// Sauf `collections`, `latest`, `catalogCollections`, `catalogDetail`, `isPublicPhoto` et `isPublicWork`, publics, chaque méthode vérifie d'abord la session et la permission
 // (UnauthenticatedError, ForbiddenError), puis valide l'entrée (ValidationError).
 export type DecoratorsServices = {
   // **Publique** (sans compte, aucune permission) et **dédiée au catalogue** : la section « Les signatures » de l'accueil.
@@ -27,8 +27,8 @@ export type DecoratorsServices = {
   latest(): Promise<PublicDecorator[]>
   // **Publique** (sans compte, aucune permission) et **dédiée au catalogue** : la page `/decorators`. Une page de la même
   // projection publique que `latest` (**ni téléphone, ni email, ni expérience**). Recherche dans le prénom, le nom et le
-  // type de décoration **seulement** ; tri par nom (défaut, de A à Z) ou par date d'inscription. Sans argument : première
-  // page, taille par défaut, nom de A à Z. Lève ValidationError (paramètre invalide).
+  // type de décoration **seulement** ; tri par date d'inscription (défaut, les plus récents) ou par nom. Sans argument : première
+  // page, taille par défaut, les plus récents. Lève ValidationError (paramètre invalide).
   catalogCollections(
     query?: ListCatalogDecoratorsDto
   ): Promise<PublicDecoratorCollection>
@@ -72,4 +72,6 @@ export type DecoratorsServices = {
   // **Publique**, appelée par `medias/` : ce média est-il la photo d'un décorateur ? Il se lit alors sans
   // compte (`GET /api/v1/media`). Un id vide n'est la photo de personne.
   isPublicPhoto(mediaId: string): Promise<boolean>
+  // Publique : ce média est-il une réalisation d'un décorateur non supprimé (donc lisible sans compte) ?
+  isPublicWork(mediaId: string): Promise<boolean>
 }

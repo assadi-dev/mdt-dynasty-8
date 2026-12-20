@@ -59,11 +59,12 @@ function deleteManyResultFactory(
 
 // Un média se lit **sans compte** s'il est affiché par le catalogue public : une photo active d'un bien en ligne
 // (`PropertyPhotosServicesImpl.isPublic`) ou la photo d'un décorateur (`DecoratorsServicesImpl.isPublicPhoto`, la
-// liste des décorateurs est publique). Tout autre fichier (photos des employés, documents, photos d'un bien hors
+// liste des décorateurs est publique) ou l'une de ses réalisations (`isPublicWork`, montrées par la même page). Tout autre fichier (photos des employés, documents, photos d'un bien hors
 // ligne) exige une session. Une nouvelle source publique (la galerie) s'ajoute ici.
 const isPublicMedia = async (mediaId: string) =>
   (await PropertyPhotosServicesImpl.isPublic(mediaId)) ||
-  (await DecoratorsServicesImpl.isPublicPhoto(mediaId))
+  (await DecoratorsServicesImpl.isPublicPhoto(mediaId)) ||
+  (await DecoratorsServicesImpl.isPublicWork(mediaId))
 
 export const MediasServicesImpl: MediasServices = {
   async create(dto) {
