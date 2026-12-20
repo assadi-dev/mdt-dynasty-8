@@ -1,7 +1,7 @@
 "use client"
 
 import Uppy, { type Meta, type UppyFile } from "@uppy/core"
-import { useEffect, useEffectEvent, useId, useState } from "react"
+import { useEffectEvent, useId, useLayoutEffect, useState } from "react"
 
 import {
   classifyRejection,
@@ -59,7 +59,9 @@ export function useClientDocumentIntake({
   const emitAccepted = useEffectEvent(onAccept)
   const currentKnown = useEffectEvent(() => known)
 
-  useEffect(() => {
+  // Branché **avec** l'affichage de la zone (`useLayoutEffect`) : sous `useEffect`, un fichier arrivé entre les deux
+  // entrait dans Uppy sans que personne ne l'écoute, et se perdait sans un mot.
+  useLayoutEffect(() => {
     // Un fichier qu'Uppy refuse (mauvais type, trop lourd) : le refus est dit avec nos mots.
     function onRestrictionFailed(file: DroppedFile | undefined, error: Error) {
       setRejections((previous) => [

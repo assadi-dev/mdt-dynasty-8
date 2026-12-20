@@ -142,8 +142,8 @@ beforeEach(() => {
 
 // Le fichier passe par Uppy (porte d'entrée de la zone), qui répond après coup : on attend le recadrage, ou, si
 // le fichier est refusé, l'alerte qui dit pourquoi.
-// Large : le premier passage par Uppy est lent quand toute la suite de tests tourne en parallèle.
-const INTAKE_TIMEOUT = 5000
+// Sous la limite d'un test (5 s) : un fichier qui n'arrive pas échoue en disant ce qui manque, pas en « Test timed out ».
+const INTAKE_TIMEOUT = 3000
 
 async function waitForIntake() {
   await waitFor(
