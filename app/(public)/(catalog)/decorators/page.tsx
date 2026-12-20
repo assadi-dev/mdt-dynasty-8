@@ -22,7 +22,7 @@ export function generateMetadata(): Metadata {
 }
 
 // La page publique des décorateurs (`/decorators`, cf. decisions/decorateurs.md) : un panneau de recherche et de tri, puis
-// les décorateurs en défilement infini, par nom de A à Z par défaut. La navbar et le pied de page viennent du layout du
+// les décorateurs en défilement infini, les plus récents d'abord par défaut. La navbar et le pied de page viennent du layout du
 // groupe `(catalog)`.
 //
 // **Préchargement côté serveur** (`prefetchInfiniteQuery` + `HydrationBoundary`), comme `/properties` : la page lit la

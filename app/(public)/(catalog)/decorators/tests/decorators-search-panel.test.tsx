@@ -58,10 +58,10 @@ describe("DecoratorsSearchPanel", () => {
 
     const options = await screen.findAllByRole("option")
     expect(options.map((option) => option.textContent)).toEqual([
-      "Ordre alphabétique",
-      "Ordre alphabétique inversé",
       "Plus récents",
       "Plus anciens",
+      "Ordre alphabétique",
+      "Ordre alphabétique inversé",
     ])
     click(screen.getByRole("option", { name: "Plus anciens" }))
     await waitFor(() => expect(onSortChange).toHaveBeenCalledWith("oldest"))

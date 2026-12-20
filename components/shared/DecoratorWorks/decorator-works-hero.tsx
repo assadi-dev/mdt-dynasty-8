@@ -6,10 +6,10 @@ import { useState } from "react"
 
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { DECORATOR } from "@/constants/decorator"
-import type { Decorator } from "@/features/decorators/dto/schema"
+import { useDominantColor } from "@/hooks/use-dominant-color"
 import { toFullName, toInitials } from "@/lib/full-name"
 
-import { useDominantColor } from "../../hooks/use-dominant-color"
+import type { WorksProfile } from "./types"
 
 function Chip({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
   return (
@@ -24,16 +24,16 @@ function Chip({ icon: Icon, label }: { icon: LucideIcon; label: string }) {
 // photo du décorateur, son nom, son type de décoration, son expérience et son temps de création. Sans réalisation,
 // le haut prend la couleur dominante de sa photo. Le titre et la description de la fenêtre sont ici.
 export function DecoratorWorksHero({
-  decorator,
+  profile,
   cover,
 }: {
-  decorator: Decorator
+  profile: WorksProfile
   // L'adresse de la première réalisation ; `null` : il n'en a pas ; `undefined` : pas encore lue.
   cover: string | null | undefined
 }) {
-  const name = toFullName(decorator)
+  const name = toFullName(profile)
   const [failedPhoto, setFailedPhoto] = useState(false)
-  const photoUrl = failedPhoto ? null : decorator.photoUrl
+  const photoUrl = failedPhoto ? null : profile.photoUrl
   // Lue seulement sans réalisation (`cover === null`, pas pendant la lecture).
   const color = useDominantColor(cover === null ? photoUrl : null)
 
@@ -79,7 +79,7 @@ export function DecoratorWorksHero({
               className="size-full object-cover object-[center_20%]"
             />
           ) : (
-            <span aria-hidden="true">{toInitials(decorator)}</span>
+            <span aria-hidden="true">{toInitials(profile)}</span>
           )}
         </div>
 
@@ -94,18 +94,18 @@ export function DecoratorWorksHero({
             className={cn(
               "mt-2 line-clamp-3 max-w-[58ch] font-lux text-base leading-[1.35] font-medium text-fg-2 italic md:text-[19px]",
               // La fenêtre garde une description pour les lecteurs d'écran.
-              !decorator.decorationType && "sr-only"
+              !profile.decorationType && "sr-only"
             )}
           >
-            {decorator.decorationType || DECORATOR.works.eyebrow}
+            {profile.decorationType || DECORATOR.works.eyebrow}
           </DialogDescription>
-          {decorator.experience || decorator.averageCreationTime ? (
+          {profile.experience || profile.averageCreationTime ? (
             <ul className="mt-2.5 flex flex-wrap gap-2 md:mt-3.5">
-              {decorator.experience ? (
-                <Chip icon={AwardIcon} label={decorator.experience} />
+              {profile.experience ? (
+                <Chip icon={AwardIcon} label={profile.experience} />
               ) : null}
-              {decorator.averageCreationTime ? (
-                <Chip icon={ClockIcon} label={decorator.averageCreationTime} />
+              {profile.averageCreationTime ? (
+                <Chip icon={ClockIcon} label={profile.averageCreationTime} />
               ) : null}
             </ul>
           ) : null}

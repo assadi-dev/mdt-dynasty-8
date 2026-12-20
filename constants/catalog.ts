@@ -140,10 +140,10 @@ export const CATALOG = {
       sort: "Trier les décorateurs",
       // Les tris proposés (`CATALOG_DECORATOR_SORTS`), dans l'ordre du menu ; le premier est le défaut.
       sorts: {
-        alphabetical: "Ordre alphabétique",
-        alphabeticalReverse: "Ordre alphabétique inversé",
         recent: "Plus récents",
         oldest: "Plus anciens",
+        alphabetical: "Ordre alphabétique",
+        alphabeticalReverse: "Ordre alphabétique inversé",
       },
     },
     // Le titre (lu par les seules technologies d'assistance) et le nom de la grille.
@@ -181,6 +181,9 @@ export const CATALOG = {
       copyPhone: "Copier le numéro de téléphone",
       copyEmail: "Copier l'email",
       craft: "Savoir-faire",
+      // Le bouton qui ouvre les réalisations (grisé s'il n'y en a pas), et la flèche qui ramène à la fiche.
+      works: "Voir les réalisations",
+      backToProfile: "Revenir à la fiche",
       experience: "Expérience",
       averageCreationTime: "Temps de création moyen",
       noValue: "Non renseigné",
