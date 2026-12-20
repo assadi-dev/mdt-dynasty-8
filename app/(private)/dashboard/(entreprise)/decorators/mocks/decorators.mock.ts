@@ -17,6 +17,7 @@ import {
   type Decorator,
   type DecoratorWork,
   type ListDecoratorsDto,
+  type ReplaceDecoratorWorksDto,
 } from "@/features/decorators/dto/schema"
 import { ValidationError } from "@/lib/errors"
 
@@ -202,6 +203,10 @@ const WORK_FILES = [
 // Nombre d'images par rang dans `SEED` ; les autres n'en ont pas.
 const SEED_WORKS: Record<number, number> = { 0: 9, 2: 4, 3: 1 }
 
+// Ce que l'écran a enregistré pendant la session, et les images envoyées.
+const savedWorks = new Map<string, DecoratorWork[]>()
+const uploadedWorks = new Map<string, { name: string; url: string }>()
+
 const mockWorks = (count: number): DecoratorWork[] =>
   WORK_FILES.slice(0, count).map((name, index) => ({
     id: `mock-work-${name}`,
@@ -299,7 +304,45 @@ export const DecoratorsMock = {
     const decoratorId = unwrap(decoratorIdSchema.safeParse(id))
     const decorator = store.find(({ id }) => id === decoratorId)
     if (!decorator) throw new NotFound(NOT_FOUND)
-    return mockWorks(decorator.worksCount)
+    return savedWorks.get(decorator.id) ?? mockWorks(decorator.worksCount)
+  },
+
+  async uploadWorks(files: File[]) {
+    await wait()
+    return files.map((file) => {
+      const mediaId = `mock-upload-${nextUpload++}`
+      uploadedWorks.set(mediaId, {
+        name: file.name,
+        url: URL.createObjectURL(file),
+      })
+      return { ok: true as const, mediaId }
+    })
+  },
+
+  async replaceWorks(id: string, { mediaIds }: ReplaceDecoratorWorksDto) {
+    await wait()
+    const index = findIndexOrThrow(unwrap(decoratorIdSchema.safeParse(id)))
+    const decorator = store[index]
+    const current =
+      savedWorks.get(decorator.id) ?? mockWorks(decorator.worksCount)
+    const works = mediaIds.flatMap((mediaId, position) => {
+      const work =
+        current.find((entry) => entry.id === mediaId) ??
+        uploadedWorks.get(mediaId)
+      return work
+        ? [
+            {
+              id: mediaId,
+              name: work.name,
+              url: work.url,
+              position: position + 1,
+            },
+          ]
+        : []
+    })
+    savedWorks.set(decorator.id, works)
+    store = store.with(index, { ...decorator, worksCount: works.length })
+    return works
   },
 
   async create(dto: CreateDecoratorDto) {

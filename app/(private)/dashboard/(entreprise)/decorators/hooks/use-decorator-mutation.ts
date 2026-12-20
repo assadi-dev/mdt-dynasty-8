@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
 import { DECORATOR } from "@/constants/decorator"
+import { BadRequest } from "@/core/http/http-errors"
 import type {
   CreateDecoratorDto,
   DeleteManyDecoratorsResult,
@@ -15,9 +16,12 @@ import {
   createDecoratorApi,
   removeDecoratorApi,
   removeDecoratorsApi,
+  replaceDecoratorWorksApi,
   updateDecoratorApi,
   updateDecoratorPhotoApi,
   uploadDecoratorPhotoApi,
+  uploadDecoratorWorksApi,
+  type LocalWork,
 } from "../services/decorators.api"
 import { DECORATORS } from "../services/decorators.queries"
 
@@ -34,7 +38,7 @@ async function savePhoto(id: string, photo: File | null) {
 }
 
 // Les actions d'écriture d'un décorateur. Chacune invalide les lectures qu'elle touche, et seulement
-// celles-là, puis notifie par un toast : `create`, `update`, `updatePhoto`, `remove` et `removeMany`.
+// celles-là, puis notifie par un toast : `create`, `update`, `updatePhoto`, `updateWorks`, `remove` et `removeMany`.
 // La liste publique du catalogue n'a pas de clé ici : elle appartient à sa propre page.
 export function useDecoratorMutation() {
   const queryClient = useQueryClient()
@@ -113,6 +117,59 @@ export function useDecoratorMutation() {
       }),
   })
 
+  // Les réalisations : les images nouvelles partent d'abord, puis la liste complète est enregistrée. `uploaded`
+  // (id local → média) garde ce qui est déjà écrit : après un échec, réessayer ne le renvoie pas.
+  const updateWorks = useMutation({
+    mutationFn: async ({
+      id,
+      works,
+      uploaded,
+    }: {
+      id: string
+      // La liste voulue, dans l'ordre : les images déjà là (leur id est celui du média) et les nouvelles.
+      works: (LocalWork & { id: string })[]
+      uploaded: Map<string, string>
+    }) => {
+      const pending = works.filter(
+        (work) => work.url?.startsWith("blob:") && !uploaded.has(work.id)
+      )
+      if (pending.length > 0) {
+        const outcomes = await uploadDecoratorWorksApi(pending)
+        outcomes.forEach((outcome, index) => {
+          if (outcome.ok) uploaded.set(pending[index].id, outcome.mediaId)
+        })
+        const failed = outcomes.filter((outcome) => !outcome.ok)
+        if (failed.length > 0) {
+          const reasons = new Set(failed.flatMap(({ reason }) => reason ?? []))
+          throw new BadRequest(
+            [...reasons].join(" ") || DECORATOR.works.manage.notSent
+          )
+        }
+      }
+      return replaceDecoratorWorksApi(id, {
+        mediaIds: works.map((work) => uploaded.get(work.id) ?? work.id),
+      })
+    },
+    onSuccess: (saved, { id }) => {
+      // La fiche montre aussitôt la liste enregistrée.
+      queryClient.setQueryData(DECORATORS.works(id), saved)
+      toast.success({ title: DECORATOR.success.updateWorks })
+    },
+    onError: (error: Error, { id }) => {
+      // Un retrait a pu aboutir en partie (stockage) : on relit.
+      queryClient.invalidateQueries({ queryKey: DECORATORS.works(id) })
+      toast.error({
+        title: DECORATOR.error.updateWorks,
+        description: userFacingMessage(error),
+      })
+    },
+    // Le nombre d'images de la ligne.
+    onSettled: (_data, _error, { id }) => {
+      queryClient.invalidateQueries({ queryKey: DECORATORS.collection })
+      queryClient.invalidateQueries({ queryKey: DECORATORS.detail(id) })
+    },
+  })
+
   // Un décorateur : l'API répond sans corps (204) ou lève. La fiche supprimée est oubliée (la recharger
   // répondrait 404), la liste se recharge.
   const remove = useMutation({
@@ -166,5 +223,5 @@ export function useDecoratorMutation() {
       }),
   })
 
-  return { create, update, updatePhoto, remove, removeMany }
+  return { create, update, updatePhoto, updateWorks, remove, removeMany }
 }

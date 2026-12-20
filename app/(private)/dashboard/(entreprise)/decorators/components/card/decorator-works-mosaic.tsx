@@ -2,7 +2,7 @@
 
 import "react-photo-view/dist/react-photo-view.css"
 
-import { ImagesIcon } from "lucide-react"
+import { ImagePlusIcon, ImagesIcon } from "lucide-react"
 import { motion } from "motion/react"
 import dynamic from "next/dynamic"
 import { useRef, useState } from "react"
@@ -41,6 +41,7 @@ export function DecoratorWorksMosaic({
   expectedCount,
   error,
   onRetry,
+  onAdd,
 }: {
   // `undefined` tant que la lecture n'a pas répondu.
   works?: DecoratorWork[]
@@ -48,6 +49,8 @@ export function DecoratorWorksMosaic({
   expectedCount: number
   error: Error | null
   onRetry: () => void
+  // Ouvre « Gérer les images » ; absent sans le droit d'en ajouter.
+  onAdd?: () => void
 }) {
   const [index, setIndex] = useState(0)
   const [isOpen, setIsOpen] = useState(false)
@@ -97,8 +100,16 @@ export function DecoratorWorksMosaic({
           {DECORATOR.works.empty.title}
         </p>
         <p className="text-[13px] text-meta">
-          {DECORATOR.works.empty.description}
+          {onAdd
+            ? DECORATOR.works.addFirst.description
+            : DECORATOR.works.empty.description}
         </p>
+        {onAdd ? (
+          <Button type="button" onClick={onAdd}>
+            <ImagePlusIcon aria-hidden="true" />
+            {DECORATOR.works.addFirst.button}
+          </Button>
+        ) : null}
       </div>
     )
   }

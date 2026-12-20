@@ -55,6 +55,7 @@ const ALL: DecoratorAbilities = {
   canUpdatePhoto: true,
   canDelete: true,
   canViewWorks: true,
+  canUpdateWorks: true,
 }
 const NONE: DecoratorAbilities = {
   canCreate: false,
@@ -62,6 +63,7 @@ const NONE: DecoratorAbilities = {
   canUpdatePhoto: false,
   canDelete: false,
   canViewWorks: false,
+  canUpdateWorks: false,
 }
 
 // jsdom n'a pas de `matchMedia` : on simule l'écran (`screenState.wide` : vue large, panneau possible).

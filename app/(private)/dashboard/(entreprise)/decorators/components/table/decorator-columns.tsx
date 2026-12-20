@@ -30,7 +30,9 @@ const orNoValue = (value: string) => value || DECORATOR.noValue
 const baseColumns = ({
   onOpen,
   onShowWorks,
+  canUpdateWorks,
 }: {
+  canUpdateWorks: boolean
   // Ouvre le panneau de détail (référence stable : `useDecoratorPanel`) ; absent en vue mobile.
   onOpen?: (decoratorId: string) => void
   // Ouvre la fiche des réalisations ; absent sans `decorator:read`, et la colonne avec.
@@ -56,6 +58,7 @@ const baseColumns = ({
             cell: ({ row }) => (
               <DecoratorWorksButton
                 decorator={row.original}
+                canAdd={canUpdateWorks}
                 onOpen={onShowWorks}
               />
             ),
@@ -128,6 +131,7 @@ export function createDecoratorColumns({
   const columns = baseColumns({
     onOpen,
     onShowWorks: abilities.canViewWorks ? actions.showWorks : undefined,
+    canUpdateWorks: abilities.canUpdateWorks,
   })
   const canAct =
     abilities.canUpdate || abilities.canUpdatePhoto || abilities.canDelete

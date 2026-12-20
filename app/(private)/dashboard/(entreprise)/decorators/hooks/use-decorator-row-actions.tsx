@@ -7,10 +7,7 @@ import { useModalController } from "@/hooks/use-modal-controller"
 
 import { ChangeDecoratorPhotoModal } from "../components/modal/change-decorator-photo-modal"
 import { DecoratorFormModal } from "../components/modal/decorator-form-modal"
-import {
-  DECORATOR_WORKS_MODAL,
-  DecoratorWorksModal,
-} from "../components/modal/decorator-works-modal"
+import { decoratorWorksWindow } from "../components/modal/decorator-works-modal"
 import type { DecoratorAbilities } from "../types/decorator"
 import { useDeleteDecoratorsModal } from "./use-delete-decorators-modal"
 
@@ -40,15 +37,12 @@ export function useDecoratorRowActions({
 }) {
   const { open } = useModalController()
   const requestDelete = useDeleteDecoratorsModal()
-  const { canUpdate, canUpdatePhoto } = abilities
+  const { canUpdate, canUpdatePhoto, canUpdateWorks } = abilities
 
   return useMemo(
     () => ({
       showWorks: (decorator: Decorator) =>
-        open({
-          components: <DecoratorWorksModal decorator={decorator} />,
-          ...DECORATOR_WORKS_MODAL,
-        }),
+        open(decoratorWorksWindow(decorator, { canUpdate: canUpdateWorks })),
       create: () =>
         open({
           components: (
@@ -74,7 +68,7 @@ export function useDecoratorRowActions({
       remove: (decorator: Decorator) =>
         requestDelete([decorator], () => onRemoved?.(decorator.id)),
     }),
-    [open, requestDelete, canUpdate, canUpdatePhoto, onRemoved]
+    [open, requestDelete, canUpdate, canUpdatePhoto, canUpdateWorks, onRemoved]
   )
 }
 

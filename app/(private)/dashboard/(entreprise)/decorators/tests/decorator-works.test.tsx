@@ -62,6 +62,8 @@ const ALL: DecoratorAbilities = {
   canUpdatePhoto: true,
   canDelete: true,
   canViewWorks: true,
+  // La lecture seule ; la gestion a son fichier (`decorator-works-manage.test.tsx`).
+  canUpdateWorks: false,
 }
 
 const ROSE: Decorator = {
