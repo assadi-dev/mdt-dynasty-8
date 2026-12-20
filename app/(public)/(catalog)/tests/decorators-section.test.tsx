@@ -94,6 +94,12 @@ function mockCollections(decorators: PublicDecorators) {
   vi.spyOn(SignaturesMock, "collections").mockResolvedValue(decorators)
 }
 
+// Le bouton est posé à deux endroits, dont un seul est affiché selon la largeur ; jsdom n'applique pas les classes et
+// les voit tous les deux : d'abord celui de l'intro, puis celui d'après le carrousel.
+function ctaLinks() {
+  return screen.getAllByRole("link", { name: "Voir les décorateurs" })
+}
+
 const NAMES = [
   "Léa Fontaine",
   "Marcus Reyes",
@@ -139,9 +145,25 @@ test("la section affiche l'eyebrow, le titre sur trois lignes lu d'un trait, le 
     })
   ).toBeInTheDocument()
   expect(screen.getByText(/^Chacun son écriture/)).toBeInTheDocument()
-  expect(
-    screen.getByRole("link", { name: "Voir les décorateurs" })
-  ).toHaveAttribute("href", "/decorators")
+  expect(ctaLinks()).toHaveLength(2)
+  for (const link of ctaLinks()) {
+    expect(link).toHaveAttribute("href", "/decorators")
+  }
+})
+
+test("le bouton est à côté des flèches, et sous le carrousel en dessous de 380 px", async () => {
+  renderSection()
+  await screen.findByText("Léa Fontaine")
+
+  const [beside, below] = ctaLinks()
+  expect(beside.parentElement).toHaveClass("max-[380px]:hidden")
+  const wrapper = below.closest(".hidden")!
+  expect(wrapper).toHaveClass("max-[380px]:block")
+  // Après la piste, dans le document.
+  const track = document.querySelector("[data-slot=carousel-content]")!
+  expect(track.compareDocumentPosition(below)).toBe(
+    Node.DOCUMENT_POSITION_FOLLOWING
+  )
 })
 
 test("les cartes du carrousel ne s'ouvrent pas : la fenêtre d'un décorateur est celle de la page /decorators", async () => {
@@ -289,9 +311,7 @@ test("avant leur arrivée à l'écran, les sept éléments de l'intro attendent 
       .querySelectorAll<HTMLElement>(":scope > span"),
   ]
   const text = screen.getByText(/^Chacun son écriture/).closest("[style]")!
-  const cta = screen
-    .getByRole("link", { name: "Voir les décorateurs" })
-    .closest("[style]")!
+  const cta = ctaLinks()[0].closest("[style]")!
   const arrows = screen
     .getByRole("button", { name: "Décorateurs précédents" })
     .closest("[style]")!
@@ -319,9 +339,7 @@ test("sans décorateur, la section garde son titre et son bouton, et dit que les
       name: "Ceux qui habillent nos murs",
     })
   ).toBeInTheDocument()
-  expect(
-    screen.getByRole("link", { name: "Voir les décorateurs" })
-  ).toBeInTheDocument()
+  expect(ctaLinks()).toHaveLength(2)
   expect(
     screen.getByRole("button", { name: "Décorateurs suivants" })
   ).toBeDisabled()

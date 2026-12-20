@@ -309,6 +309,22 @@ faits : **A** (table et métier), **B** (effacement à la suppression), **C** (r
 - **« Ajouter des réalisations » est aussi dans le menu « ⋮ »** d'une ligne, en première position : il ouvre la fenêtre
   directement sur l'ajout (`decorator:update-works`, demandé le 20/12/2026).
 
+### La 4ᵉ étape du formulaire (20/12/2026)
+
+Demandée par l'utilisateur : les réalisations se posent aussi depuis l'ajout et la modification, et le formulaire est un
+peu plus haut.
+
+- **Étape « Réalisations »**, facultative, avec `decorator:update-works` (sinon trois étapes). Même dépôt que « Gérer les
+  images » (`DecoratorWorksUploader`), vignettes plus petites.
+- **Rien ne part avant le dernier bouton.** Les images partent d'abord : si une est refusée, rien n'est créé ni modifié.
+  À l'ajout, la liste se pose sur la fiche créée ; si elle seule échoue, le décorateur existe déjà (recommencer le
+  créerait deux fois) : la fenêtre se ferme avec un avertissement, les images se rajoutent depuis sa ligne.
+- **En modification**, la liste est relue à l'ouverture et n'est envoyée que si elle a changé.
+- **La photo n'est plus la dernière étape** : la recadreuse disparaît avec son étape, la photo est donc recadrée en la
+  quittant et le cadrage revient au retour (`keep` / `restore` de `usePhotoCropper`).
+- **Fenêtre à hauteur fixe** (640 px, moins sur un petit écran), la même à chaque étape, centrée sans translation
+  (Swapy). « Changer la photo » garde ses réglages (`DECORATOR_PHOTO_MODAL`).
+
 ### Recette et mise en ligne (lot F, 20/12/2026)
 
 Recette dans Chrome sur la base et le stockage locaux, avec 30 images : envoi, refus (format, 2 Mo, 31ᵉ image),

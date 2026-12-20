@@ -2,7 +2,6 @@
 
 import { cn } from "cn"
 import { ArrowLeft, ArrowRight } from "lucide-react"
-import Link from "next/link"
 
 import { ArrowButton } from "@/app/(public)/catalog/components/arrow-button"
 import { Eyebrow } from "@/app/(public)/catalog/components/eyebrow"
@@ -11,7 +10,8 @@ import { VISIBLE_WITHOUT_JS } from "@/app/(public)/catalog/lib/visible-without-j
 import { RevealItem } from "@/components/shared/Motion/reveal"
 import { useCarousel } from "@/components/ui/carousel"
 import { CATALOG } from "@/constants/catalog"
-import { APP_PAGES } from "@/core/page-and-routes"
+
+import { DecoratorsCta } from "./decorators-cta"
 
 // Chaque élément de l'intro monte **depuis le bas** (48 px) en fondu, l'un après l'autre, à 0,1 s d'écart : l'eyebrow,
 // les trois lignes du titre, le texte, le bouton, les flèches. Sous `prefers-reduced-motion`, `MotionConfig` ne garde que
@@ -28,7 +28,7 @@ function DecoratorsArrows() {
   const { scrollPrev, scrollNext, canScrollPrev, canScrollNext } = useCarousel()
 
   return (
-    <div className="flex gap-3 pt-2.5">
+    <div className="flex gap-3">
       <ArrowButton
         icon={ArrowLeft}
         size="md"
@@ -49,7 +49,7 @@ function DecoratorsArrows() {
 
 // La colonne de gauche de la section « Les signatures » (maquette `hSAsy`, 360 de large) : eyebrow, titre sur trois lignes
 // (« Ceux qui », « habillent » en or italique, « nos murs »), texte, bouton « Voir les décorateurs » vers `/decorators`, et
-// les flèches du carrousel. À lire dans un `Carousel` : c'est lui que les flèches pilotent.
+// les flèches du carrousel, sur la même rangée que le bouton. À lire dans un `Carousel` : c'est lui que les flèches pilotent.
 export function DecoratorsIntro() {
   return (
     <div className="pr-6 md:pr-10 lg:w-90 lg:shrink-0 lg:pr-0">
@@ -105,19 +105,21 @@ export function DecoratorsIntro() {
           </p>
         </RevealItem>
 
-        <RevealItem staggered from={RISE} className={VISIBLE_WITHOUT_JS}>
-          <Link
-            href={APP_PAGES.catalogDecorators.path}
-            className="inline-flex items-center gap-2.5 rounded-full bg-primary px-7.5 py-4 font-lux-body text-[13px] font-semibold text-primary-foreground transition-colors hover:bg-primary-soft focus-visible:shadow-lux-focus focus-visible:outline-none"
+        {/* Une seule rangée : le bouton à gauche, les flèches à droite. Sous 380 px le bouton ne tient pas à côté
+            d'elles : il passe sous le carrousel (`DecoratorsContent`) et les flèches restent seules, à gauche. */}
+        <div className="flex w-full items-center justify-between gap-4">
+          <RevealItem
+            staggered
+            from={RISE}
+            className={cn("max-[380px]:hidden", VISIBLE_WITHOUT_JS)}
           >
-            {CATALOG.decorators.cta}
-            <ArrowRight aria-hidden className="size-3.5" />
-          </Link>
-        </RevealItem>
+            <DecoratorsCta />
+          </RevealItem>
 
-        <RevealItem staggered from={RISE} className={VISIBLE_WITHOUT_JS}>
-          <DecoratorsArrows />
-        </RevealItem>
+          <RevealItem staggered from={RISE} className={VISIBLE_WITHOUT_JS}>
+            <DecoratorsArrows />
+          </RevealItem>
+        </div>
       </RevealOnView>
     </div>
   )

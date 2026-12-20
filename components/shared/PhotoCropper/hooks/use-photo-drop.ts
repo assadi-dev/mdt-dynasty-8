@@ -1,7 +1,13 @@
 "use client"
 
 import Uppy, { type Meta, type UppyFile } from "@uppy/core"
-import { useEffect, useEffectEvent, useId, useState } from "react"
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useState,
+} from "react"
 
 // Les fichiers d'Uppy, sans métadonnées ni réponse de serveur : il n'y a pas d'envoi.
 type DroppedFile = UppyFile<Meta, Record<string, never>>
@@ -42,7 +48,9 @@ export function usePhotoDrop({
   // Ce que l'écouteur voit toujours à jour, sans se réabonner à chaque rendu.
   const emitFile = useEffectEvent(onFile)
 
-  useEffect(() => {
+  // Branché **avec** l'affichage de la zone (`useLayoutEffect`) : sous `useEffect`, un fichier arrivé entre les deux
+  // entrait dans Uppy sans que personne ne l'écoute, et se perdait sans un mot.
+  useLayoutEffect(() => {
     function onFilesAdded(files: DroppedFile[]) {
       uppy.removeFiles(files.map((file) => file.id))
       const first = files.find((file) => file.data instanceof File)

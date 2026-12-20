@@ -11,13 +11,23 @@ import { decoratorWorksWindow } from "../components/modal/decorator-works-modal"
 import type { DecoratorAbilities } from "../types/decorator"
 import { useDeleteDecoratorsModal } from "./use-delete-decorators-modal"
 
-// La fenêtre du formulaire fait 600 px (maquette `decorateurs-formulaire.html`), un peu plus que `lg`, et
-// défile sur un écran court : l'étape Photo, avec son recadrage, est la plus haute.
-export const DECORATOR_FORM_MODAL = {
+// La fenêtre « Changer la photo » fait 600 px (maquette `decorateurs-formulaire.html`), un peu plus que `lg`, et
+// défile sur un écran court.
+export const DECORATOR_PHOTO_MODAL = {
   size: "lg",
   contentClassName:
     "sm:max-w-[600px] max-h-[calc(100dvh-2rem)] overflow-y-auto",
   // Un formulaire ne se ferme pas par un faux clic à côté : la saisie serait perdue.
+  disablePointerDismissal: true,
+} as const
+
+// La fenêtre du formulaire : même largeur, **hauteur fixe** (la même à chaque étape), et centrée **sans
+// translation** — le glisser-déposer des réalisations (Swapy) la compte à chaque échange, et la vignette tirée
+// partait hors de l'écran.
+export const DECORATOR_FORM_MODAL = {
+  size: "lg",
+  contentClassName:
+    "inset-0 m-auto flex h-[min(640px,calc(100dvh-2rem))] translate-x-0 translate-y-0 flex-col overflow-hidden sm:max-w-[600px]",
   disablePointerDismissal: true,
 } as const
 
@@ -39,8 +49,9 @@ export function useDecoratorRowActions({
   const requestDelete = useDeleteDecoratorsModal()
   const { canUpdate, canUpdatePhoto, canUpdateWorks } = abilities
 
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const formAbilities = { canUpdate, canUpdatePhoto, canUpdateWorks }
+    return {
       showWorks: (decorator: Decorator) =>
         open(decoratorWorksWindow(decorator, { canUpdate: canUpdateWorks })),
       addWorks: (decorator: Decorator) =>
@@ -52,9 +63,7 @@ export function useDecoratorRowActions({
         ),
       create: () =>
         open({
-          components: (
-            <DecoratorFormModal abilities={{ canUpdate, canUpdatePhoto }} />
-          ),
+          components: <DecoratorFormModal abilities={formAbilities} />,
           ...DECORATOR_FORM_MODAL,
         }),
       edit: (decorator: Decorator) =>
@@ -62,7 +71,7 @@ export function useDecoratorRowActions({
           components: (
             <DecoratorFormModal
               decorator={decorator}
-              abilities={{ canUpdate, canUpdatePhoto }}
+              abilities={formAbilities}
             />
           ),
           ...DECORATOR_FORM_MODAL,
@@ -70,13 +79,19 @@ export function useDecoratorRowActions({
       changePhoto: (decorator: Decorator) =>
         open({
           components: <ChangeDecoratorPhotoModal decorator={decorator} />,
-          ...DECORATOR_FORM_MODAL,
+          ...DECORATOR_PHOTO_MODAL,
         }),
       remove: (decorator: Decorator) =>
         requestDelete([decorator], () => onRemoved?.(decorator.id)),
-    }),
-    [open, requestDelete, canUpdate, canUpdatePhoto, canUpdateWorks, onRemoved]
-  )
+    }
+  }, [
+    open,
+    requestDelete,
+    canUpdate,
+    canUpdatePhoto,
+    canUpdateWorks,
+    onRemoved,
+  ])
 }
 
 export type DecoratorRowActions = ReturnType<typeof useDecoratorRowActions>
