@@ -1,7 +1,7 @@
 # Plan — Réalisations des décorateurs
 
-**Statut : aperçu validé le 20/12/2026 ; lots A à D faits le 20/12/2026** (migration `0039`, appliquée à la base
-locale). Restent les lots E et F : on consulte les réalisations, on ne les ajoute pas encore à l'écran.
+**Statut : aperçu validé le 20/12/2026 ; lots A à E faits le 20/12/2026** (migration `0039`, appliquée à la base
+locale). Reste le lot F (clôture).
 
 ## 1. Ce qu'on livre
 
@@ -120,8 +120,9 @@ suppression garde la liste des noms de fichiers.
 Route existante `POST /api/v1/upload/pictures`, avec un dossier de plus dans `core/storage.ts` :
 `decoratorWorks: "photos/decorators/works"`.
 
-Les nouvelles images partent **en une seule requête**. Des envois parallèles d'un fichier chacun peuvent recevoir la
-même clé (la milliseconde), et le nettoyage du second détruirait le fichier du premier.
+Les nouvelles images partent **par lots de 5, l'un après l'autre**. Jamais en parallèle : deux envois peuvent recevoir
+la même clé (la milliseconde), et le nettoyage du second détruirait le fichier du premier. Ni d'un seul bloc : 30 images
+de 800 Ko feraient une requête de 24 Mo.
 
 Rien n'est envoyé avant « Enregistrer » : annuler ne laisse aucun fichier orphelin.
 
@@ -132,6 +133,7 @@ Rien n'est envoyé avant « Enregistrer » : annuler ne laisse aucun fichier orp
 | `components/table/decorator-columns.tsx` + `decorator-works-button.tsx` | la colonne et son bouton (nom accessible « Voir les 9 réalisations de … »)  |
 | `components/modal/decorator-works-modal.tsx`                            | la fiche, ouverte par `useModalController`                                  |
 | `components/card/decorator-works-mosaic.tsx`                            | la mosaïque, ses états (chargement, erreur, vide) et la visionneuse         |
+| `components/modal/decorator-works-manage.tsx`                           | la vue « Gérer les images » de la même fenêtre                              |
 | `components/form/decorator-works-form.tsx`                              | `PhotoUploader` existant : dépôt, collage, réordonnancement, retrait        |
 | `hooks/use-fetch-decorator-works.ts`, `use-decorator-works-form.ts`     | lecture et formulaire                                                       |
 | `hooks/use-decorator-mutation.ts`                                       | ajoute `updateWorks` (toasts, invalidation de la liste et des réalisations) |

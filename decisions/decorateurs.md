@@ -254,8 +254,8 @@ Restant, hors mouvement : la 1ʳᵉ photo, au-dessus de la ligne de flottaison, 
 ## Réalisations (20/12/2026)
 
 Les images des chantiers d'un décorateur. Plan et lots : `docs/plan-realisations-decorateurs.md`. Les **lots A** (table et
-métier), **B** (effacement à la suppression), **C** (routes) et **D** (colonne et fiche, en lecture) sont faits ; l'envoi
-et le retrait à l'écran restent à faire.
+métier), **B** (effacement à la suppression), **C** (routes), **D** (colonne et fiche) et **E** (gestion à l'écran) sont
+faits ; reste la clôture (F).
 
 - **Table `decorator_works`** (migration `0039`) : liaison ordonnée vers `medias`, `media_id` unique, **sans
   `deletedAt`** : retirer une réalisation l'efface du stockage, sans restauration (demandé ainsi).
@@ -291,9 +291,22 @@ et le retrait à l'écran restent à faire.
   sur le fond de la visionneuse aussi, et **les flèches ne lui parviendraient pas** (la fenêtre de Base UI les arrête ;
   le hook les réémet sur `window`). Trouvé en recette navigateur, invisible en test tant qu'on simule la visionneuse.
 
+### La gestion à l'écran (lot E)
+
+- **Même fenêtre que la fiche** (`decoratorWorksWindow`) : passer d'une vue à l'autre la rouvre, React garde le
+  composant. Réservée à `decorator:update-works`.
+- **Rien ne part avant « Enregistrer »**. Les nouvelles images partent par lots de 5, successifs, puis la liste entière
+  est écrite. Après un échec, ce qui est déjà envoyé n'est pas renvoyé. **Limite** : si on abandonne après un échec, les
+  fichiers déjà envoyés restent dans le stockage sans décorateur (comme pour la photo d'un décorateur).
+- **La liste est relue avant d'être modifiable** : l'enregistrement la remplace, une liste en cache effacerait pour de
+  bon les images ajoutées par quelqu'un d'autre. Deux personnes qui modifient en même temps : la dernière l'emporte.
+- **La vue de gestion est centrée sans translation** : avec `translate -50 %`, Swapy envoyait la vignette tirée hors de
+  l'écran. Valable pour tout `PhotoUploader` posé dans une fenêtre. Trouvé en recette, invisible dans jsdom.
+- La confirmation de suppression annonce le nombre d'images effacées définitivement.
+
 ## À faire
 
-- Réalisations : ajouter, retirer et réordonner à l'écran (lot E), puis la clôture (lot F).
+- Réalisations : clôture (lot F).
 - Brancher le recadrage sur la page Employés et « Mon profil » (`recadrage-photo.md`).
 - Comparer `/decorators` à sa trame quand le MCP pencil reviendra.
 - `pnpm db:migrate` pour créer les tables (`decorators`, `decorator_works`).

@@ -107,9 +107,9 @@ Fenêtre « Modifier la fiche » et « Changer la photo » seule (depuis le pann
 ## Réalisations (validé le 20/12/2026)
 
 Trame `decorateurs-realisations.html` (Open Design) ; captures `maquette/images/bo-decorateurs-realisations-*-v4.png` ;
-plan d'implémentation : `docs/plan-realisations-decorateurs.md`. En code (lot D) : la colonne et la fiche en lecture ;
-« Gérer les images », « Ajouter des réalisations », l'icône d'ajout d'un bouton vide et l'annonce à la suppression
-viennent au lot E.
+plan d'implémentation : `docs/plan-realisations-decorateurs.md`. **En code** (lots D et E). Écarts à la trame : la galerie
+de gestion est le `PhotoUploader` de l'application (vignettes carrées, pastille « Affiche » en haut, pagination au-delà de
+deux rangées) et la croix de la vue de gestion est une flèche « Revenir à la fiche ».
 
 - **Colonne « Réalisations »**, 2ᵉ du tableau : bouton à icône avec le nombre d'images ; contour en tirets et icône
   d'ajout quand il n'y en a aucune.
