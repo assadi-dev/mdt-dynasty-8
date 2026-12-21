@@ -14,9 +14,10 @@ L'application a deux parties :
 Des assistants IA (Claude, ChatGPT…) peuvent aussi consulter les données de l'agence, au nom
 d'un employé, par son [serveur MCP](#serveur-mcp).
 
-> **État actuel :** le socle technique et le backend d'authentification + RBAC sont en
-> place. Les pages (catalogue, connexion, back-office) restent à construire à partir de
-> la maquette (`maquette/`).
+> **État actuel :** le catalogue (accueil, liste et fiche des biens, décorateurs) et le
+> back-office (biens, locations et ventes, clients, équipe, comptes, rôles, journal d'audit)
+> sont en place. Les fournitures et la fourrière ne sont pas commencées. Le détail est dans
+> [`docs/etat-du-repo.md`](docs/etat-du-repo.md).
 
 ---
 
