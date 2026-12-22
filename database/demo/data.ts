@@ -467,3 +467,73 @@ export const DEMO_PROPERTIES: DemoProperty[] = [
     photos: [generated("1788265779848"), generated("1788253598348")],
   },
 ]
+
+// ─── Clients et transactions ─────────────────────────────────────────────────────────────────────────────────────
+// Trois clients fictifs et trois locations / ventes, passées au nom du Patron de `DEMO_EMPLOYEES` (le vendeur est
+// l'employé connecté). `invoiceNumber` (« DEMO-001 »…) sert de repère : une transaction qui le porte déjà n'est pas
+// recréée. `type` et `taxes` sont des noms que `pnpm db:seed` (types) et la base locale (taxes) contiennent.
+export const DEMO_SELLER = "Dominic Weston"
+
+export type DemoClient = {
+  firstName: string
+  lastName: string
+  gender: "male" | "female"
+  phone: string
+}
+
+export const DEMO_CLIENTS: DemoClient[] = [
+  { firstName: "Mason", lastName: "Reed", gender: "male", phone: "555-0301" },
+  {
+    firstName: "Ava",
+    lastName: "Sinclair",
+    gender: "female",
+    phone: "555-0302",
+  },
+  { firstName: "Tyler", lastName: "Vance", gender: "male", phone: "555-0303" },
+]
+
+export type DemoTransaction = {
+  invoiceNumber: string
+  client: string // « Prénom Nom » d'un client de `DEMO_CLIENTS`
+  property: string // le nom d'un bien de `DEMO_PROPERTIES`
+  type: string // le nom d'un type de transaction
+  basePrice?: number // un prix négocié ; absent : celui du bien
+  taxes: string[]
+  status: "ongoing" | "terminated"
+  keyCount: number
+  keyNumber: string
+}
+
+export const DEMO_TRANSACTIONS: DemoTransaction[] = [
+  {
+    invoiceNumber: "DEMO-001",
+    client: "Mason Reed",
+    property: "Villa Horizon",
+    type: "Ventes LS",
+    taxes: ["TVA"],
+    status: "terminated",
+    keyCount: 2,
+    keyNumber: "VH-1042",
+  },
+  {
+    invoiceNumber: "DEMO-002",
+    client: "Ava Sinclair",
+    property: "Maison Maple Drive",
+    type: "Location LS",
+    taxes: ["TVA"],
+    status: "ongoing",
+    keyCount: 1,
+    keyNumber: "MD-2217",
+  },
+  {
+    invoiceNumber: "DEMO-003",
+    client: "Tyler Vance",
+    property: "Loft Atelier Sud",
+    type: "Location LS",
+    basePrice: 4900,
+    taxes: ["Tennis"],
+    status: "ongoing",
+    keyCount: 2,
+    keyNumber: "LA-3380",
+  },
+]

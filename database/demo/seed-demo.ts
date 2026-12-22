@@ -18,8 +18,18 @@ import { and, asc, eq, isNull } from "drizzle-orm"
 import { ENV } from "@/core/env"
 import { S3_STORAGE_PREFIXES } from "@/core/storage"
 import { db } from "@/db"
-import { decorators, properties, roles, user } from "@/db/schemas"
+import {
+  clients,
+  decorators,
+  properties,
+  roles,
+  transactions,
+  transactionTypes,
+  taxes,
+  user,
+} from "@/db/schemas"
 import { AccountsServicesImpl } from "@/features/accounts/services"
+import { ClientsServicesImpl } from "@/features/clients/services"
 import { DecoratorsServicesImpl } from "@/features/decorators/services"
 import { EmployeesServicesImpl } from "@/features/employees/services"
 import { MediasServicesImpl } from "@/features/medias/services"
@@ -27,16 +37,20 @@ import { PropertiesServicesImpl } from "@/features/properties/services"
 import { PropertyCategoriesServicesImpl } from "@/features/property-categories/services"
 import { PropertyTypesServicesImpl } from "@/features/property-types/services"
 import { StorageServicesImpl } from "@/features/storage/services"
+import { TransactionsServicesImpl } from "@/features/transactions/services"
 import { ZonesServicesImpl } from "@/features/zones/services"
 import { toEmployeeEmail, toEmployeeLogin } from "@/lib/employee-login"
 import { toFullName } from "@/lib/full-name"
 
 import { assertLocalDatabase } from "../dev/mcp-dev"
 import {
+  DEMO_CLIENTS,
   DEMO_DECORATORS,
   DEMO_EMPLOYEES,
   DEMO_PASSWORD,
   DEMO_PROPERTIES,
+  DEMO_SELLER,
+  DEMO_TRANSACTIONS,
   WORK_POOL,
   WORKS_PER_DECORATOR,
 } from "./data"
@@ -108,7 +122,8 @@ async function seedEmployees() {
       continue
     }
     const roleId = allRoles.get(demo.role)
-    if (!roleId) throw new Error(`Rôle « ${demo.role} » introuvable (pnpm db:seed ?).`)
+    if (!roleId)
+      throw new Error(`Rôle « ${demo.role} » introuvable (pnpm db:seed ?).`)
     const zoneId = zoneIds.get(demo.zone)
 
     const { employee } = await EmployeesServicesImpl.create({
@@ -122,7 +137,10 @@ async function seedEmployees() {
       password: DEMO_PASSWORD,
       zoneIds: zoneId ? [zoneId] : [],
     })
-    const photoId = await uploadImage(demo.photo, S3_STORAGE_PREFIXES.employeesPictures)
+    const photoId = await uploadImage(
+      demo.photo,
+      S3_STORAGE_PREFIXES.employeesPictures
+    )
     await EmployeesServicesImpl.updatePhoto(employee.id, { photoId })
     created += 1
     console.log(`  + ${toFullName(demo)} (${demo.role}) : ${email}`)
@@ -166,7 +184,10 @@ async function seedDecorators() {
       averageCreationTime: demo.averageCreationTime,
       decorationType: demo.decorationType,
     })
-    const photoId = await uploadImage(demo.photo, S3_STORAGE_PREFIXES.decoratorPictures)
+    const photoId = await uploadImage(
+      demo.photo,
+      S3_STORAGE_PREFIXES.decoratorPictures
+    )
     await DecoratorsServicesImpl.updatePhoto(decorator.id, { photoId })
 
     // Trois réalisations par décorateur, en tournant dans le lot d'intérieurs : chacune est un fichier à elle.
@@ -175,16 +196,24 @@ async function seedDecorators() {
       const file = WORK_POOL[(index + offset) % WORK_POOL.length]
       workIds.push(await uploadImage(file, S3_STORAGE_PREFIXES.decoratorWorks))
     }
-    await DecoratorsServicesImpl.replaceWorks(decorator.id, { mediaIds: workIds })
+    await DecoratorsServicesImpl.replaceWorks(decorator.id, {
+      mediaIds: workIds,
+    })
     created += 1
-    console.log(`  + ${toFullName(demo)} : ${demo.decorationType}, ${workIds.length} réalisations`)
+    console.log(
+      `  + ${toFullName(demo)} : ${demo.decorationType}, ${workIds.length} réalisations`
+    )
   }
   return created
 }
 
 async function seedProperties() {
-  const categories = await PropertyCategoriesServicesImpl.collections({ pageSize: 100 })
-  const categoryIds = new Map(categories.items.map((item) => [item.name, item.id]))
+  const categories = await PropertyCategoriesServicesImpl.collections({
+    pageSize: 100,
+  })
+  const categoryIds = new Map(
+    categories.items.map((item) => [item.name, item.id])
+  )
   const types = await PropertyTypesServicesImpl.collections({ pageSize: 100 })
   const typeIds = new Map(types.items.map((item) => [item.name, item.id]))
 
@@ -200,13 +229,19 @@ async function seedProperties() {
       continue
     }
     const categoryId = categoryIds.get(demo.category)
-    if (!categoryId) throw new Error(`Catégorie « ${demo.category} » introuvable (pnpm db:seed ?).`)
+    if (!categoryId)
+      throw new Error(
+        `Catégorie « ${demo.category} » introuvable (pnpm db:seed ?).`
+      )
     const typeId = demo.type ? typeIds.get(demo.type) : null
-    if (demo.type && !typeId) throw new Error(`Type « ${demo.type} » introuvable (pnpm db:seed ?).`)
+    if (demo.type && !typeId)
+      throw new Error(`Type « ${demo.type} » introuvable (pnpm db:seed ?).`)
 
     const photos: { id: string }[] = []
     for (const file of demo.photos) {
-      photos.push({ id: await uploadImage(file, S3_STORAGE_PREFIXES.propertyPictures) })
+      photos.push({
+        id: await uploadImage(file, S3_STORAGE_PREFIXES.propertyPictures),
+      })
     }
     await PropertiesServicesImpl.create({
       name: demo.name,
@@ -227,8 +262,123 @@ async function seedProperties() {
       photos,
     })
     created += 1
-    console.log(`  + ${demo.name} : ${demo.category}, ${demo.photos.length} photo(s)`)
+    console.log(
+      `  + ${demo.name} : ${demo.category}, ${demo.photos.length} photo(s)`
+    )
   }
+  return created
+}
+
+// Les trois clients fictifs, puis les trois transactions. Le vendeur d'une transaction est l'employé connecté : elles
+// se passent au nom du Patron de la démo (`DEMO_SELLER`), qui a `transaction:create`.
+async function seedTransactions() {
+  const clientIds = new Map<string, string>()
+  for (const demo of DEMO_CLIENTS) {
+    const name = toFullName(demo)
+    const [existing] = await db
+      .select({ id: clients.id })
+      .from(clients)
+      .where(
+        and(
+          eq(clients.firstName, demo.firstName),
+          eq(clients.lastName, demo.lastName),
+          isNull(clients.deletedAt)
+        )
+      )
+      .limit(1)
+    if (existing) {
+      clientIds.set(name, existing.id)
+      console.log(`  = client ${name} déjà présent`)
+      continue
+    }
+    const client = await ClientsServicesImpl.create(demo)
+    clientIds.set(name, client.id)
+    console.log(`  + client ${name}`)
+  }
+
+  const [seller] = DEMO_EMPLOYEES.filter((e) => toFullName(e) === DEMO_SELLER)
+  if (!seller)
+    throw new Error(`Vendeur « ${DEMO_SELLER} » absent de DEMO_EMPLOYEES.`)
+  const [sellerUser] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, toEmployeeEmail(toEmployeeLogin(seller))))
+    .limit(1)
+  if (!sellerUser)
+    throw new Error(
+      `Compte de ${DEMO_SELLER} introuvable : créer d'abord les employés.`
+    )
+
+  const typeRows = await db
+    .select({ id: transactionTypes.id, name: transactionTypes.name })
+    .from(transactionTypes)
+    .where(isNull(transactionTypes.deletedAt))
+  const typeIds = new Map(typeRows.map((row) => [row.name, row.id]))
+  const taxRows = await db
+    .select({ id: taxes.id, name: taxes.name })
+    .from(taxes)
+    .where(isNull(taxes.deletedAt))
+  const taxIds = new Map(taxRows.map((row) => [row.name, row.id]))
+
+  let created = 0
+  await AccountsServicesImpl.runAsUser(sellerUser.id, async () => {
+    for (const demo of DEMO_TRANSACTIONS) {
+      const [existing] = await db
+        .select({ id: transactions.id })
+        .from(transactions)
+        .where(
+          and(
+            eq(transactions.invoiceNumber, demo.invoiceNumber),
+            isNull(transactions.deletedAt)
+          )
+        )
+        .limit(1)
+      if (existing) {
+        console.log(`  = ${demo.invoiceNumber} déjà présent`)
+        continue
+      }
+      const [property] = await db
+        .select({ id: properties.id })
+        .from(properties)
+        .where(
+          and(eq(properties.name, demo.property), isNull(properties.deletedAt))
+        )
+        .limit(1)
+      const clientId = clientIds.get(demo.client)
+      const typeId = typeIds.get(demo.type)
+      if (!property)
+        throw new Error(
+          `Bien « ${demo.property} » introuvable : créer d'abord les biens.`
+        )
+      if (!clientId)
+        throw new Error(`Client « ${demo.client} » absent de DEMO_CLIENTS.`)
+      if (!typeId)
+        throw new Error(
+          `Type de transaction « ${demo.type} » introuvable (pnpm db:seed ?).`
+        )
+      const taxesToApply = demo.taxes.map((name) => {
+        const id = taxIds.get(name)
+        if (!id) throw new Error(`Taxe « ${name} » introuvable.`)
+        return id
+      })
+
+      await TransactionsServicesImpl.create({
+        clientId,
+        propertyId: property.id,
+        transactionTypeId: typeId,
+        basePrice: demo.basePrice,
+        taxIds: taxesToApply,
+        status: demo.status,
+        keyCount: demo.keyCount,
+        keyNumber: demo.keyNumber,
+        invoiceNumber: demo.invoiceNumber,
+      })
+      created += 1
+      console.log(
+        `  + ${demo.invoiceNumber} : ${demo.client} — ${demo.property} (${demo.type})`
+      )
+    }
+  })
   return created
 }
 
@@ -244,11 +394,15 @@ async function main() {
     const decoratorCount = await seedDecorators()
     console.log("Biens")
     const propertyCount = await seedProperties()
+    console.log("Clients et transactions")
+    const transactionCount = await seedTransactions()
     console.log(
-      `\nTerminé : ${employees} employé(s), ${decoratorCount} décorateur(s), ${propertyCount} bien(s) créés.`
+      `\nTerminé : ${employees} employé(s), ${decoratorCount} décorateur(s), ${propertyCount} bien(s), ${transactionCount} transaction(s) créés.`
     )
     if (employees > 0) {
-      console.log(`Connexion des employés : prenom.nom@dynasty8.us / ${DEMO_PASSWORD}`)
+      console.log(
+        `Connexion des employés : prenom.nom@dynasty8.us / ${DEMO_PASSWORD}`
+      )
     }
   })
 }
