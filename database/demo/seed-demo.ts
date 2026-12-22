@@ -4,7 +4,10 @@
 //   pnpm db:seed-demo
 //
 // À lancer après `pnpm db:seed` (rôles, zones, catégories et types de biens) et avec au moins un compte Admin.
-// **Base et stockage locaux seulement** : refusé si `DATABASE_URL` ou `S3_ENDPOINT` n'est pas sur localhost.
+// **Base et stockage locaux par défaut** : refusé si `DATABASE_URL` ou `S3_ENDPOINT` n'est pas sur localhost.
+// Une base distante (une base de démo, jamais la prod) se nomme explicitement : `pnpm db:seed-demo --cible <nom>` ;
+// le script refuse alors toute base dont `current_database()` n'est pas ce nom. `DATABASE_URL` et les `S3_*` de la cible
+// se passent en variables d'environnement (elles priment sur celles de `.env`).
 //
 // Le script passe par les **services** des features, au nom du premier Admin (`AccountsServicesImpl.runAsUser`) : mêmes
 // validations, mêmes droits et même journal d'audit que l'application. Il est idempotent : un élément déjà présent
@@ -13,7 +16,7 @@
 import { readFile } from "node:fs/promises"
 import path from "node:path"
 
-import { and, asc, eq, isNull } from "drizzle-orm"
+import { and, asc, eq, isNull, sql } from "drizzle-orm"
 
 import { ENV } from "@/core/env"
 import { S3_STORAGE_PREFIXES } from "@/core/storage"
@@ -382,9 +385,35 @@ async function seedTransactions() {
   return created
 }
 
+// `--cible <nom>` : la base distante visée, nommée explicitement (sinon, local seulement).
+function targetDatabase() {
+  const index = process.argv.indexOf("--cible")
+  return index === -1 ? null : (process.argv[index + 1] ?? null)
+}
+
+async function assertTargetDatabase(expected: string) {
+  const result = await db.execute<{ name: string }>(
+    sql`select current_database() as name`
+  )
+  const name = result.rows[0]?.name
+  if (name !== expected) {
+    throw new Error(
+      `Refusé : la base visée est « ${name} », pas « ${expected} ».`
+    )
+  }
+  console.log(
+    `Cible distante : ${name} (stockage ${new URL(ENV.S3_ENDPOINT).hostname}).`
+  )
+}
+
 async function main() {
-  assertLocalDatabase()
-  assertLocalStorage()
+  const target = targetDatabase()
+  if (target) {
+    await assertTargetDatabase(target)
+  } else {
+    assertLocalDatabase()
+    assertLocalStorage()
+  }
 
   const adminId = await findAdminUserId()
   await AccountsServicesImpl.runAsUser(adminId, async () => {
