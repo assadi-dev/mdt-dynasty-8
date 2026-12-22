@@ -1,6 +1,6 @@
-// Client OAuth de développement du serveur MCP : celui que Claude Code utilise contre `http://localhost:3000/api/mcp`
-// (entrée `dynasty8` de `.mcp.json`, `oauth.clientId` et `callbackPort`). Idempotent : crée ou met à jour le client et
-// sa liaison à la ressource MCP. Un vrai client (Claude, ChatGPT) s'enregistre lui-même par son adresse (CIMD) ; celui-ci
+// Client OAuth de développement du serveur MCP : pour rejouer le parcours OAuth avec Claude Code contre
+// `http://localhost:3000/api/mcp` (`claude mcp add --client-id … --callback-port …` ; `.mcp.json` ne le porte plus,
+// cf. `decisions/serveur-mcp.md`). Idempotent : crée ou met à jour le client et sa liaison à la ressource MCP. Un vrai client (Claude, ChatGPT) s'enregistre lui-même par son adresse (CIMD) ; celui-ci
 // n'existe que pour l'essai local, donc **refusé hors d'une base locale**. Lancer avec `pnpm mcp:dev-client` (charge `.env`).
 import { randomUUID } from "node:crypto"
 
@@ -70,7 +70,10 @@ async function main() {
   console.log(`Ressource liée : ${MCP_RESOURCE}`)
   console.log(`Redirections acceptées : ${redirectUris.join(", ")}`)
   console.log(
-    "Dans Claude Code : /mcp, choisir « dynasty8 » puis s'authentifier (le serveur de dev doit tourner)."
+    `Ajouter le serveur : claude mcp add --transport http --client-id ${MCP_DEV_CLIENT_ID} --callback-port ${MCP_DEV_CALLBACK_PORT} dynasty8-oauth ${MCP_RESOURCE}`
+  )
+  console.log(
+    "Puis dans Claude Code : /mcp, choisir « dynasty8-oauth » et s'authentifier (le serveur de dev doit tourner)."
   )
 }
 
