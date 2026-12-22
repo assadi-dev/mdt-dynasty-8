@@ -20,6 +20,7 @@
     "db:sync": "drizzle-kit generate && drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx --env-file-if-exists=.env database/drizzle/seed.ts",
+    "db:seed-demo": "tsx --env-file-if-exists=.env database/demo/seed-demo.ts",
     "db:export-v1": "tsx database/import-v1/export.ts",
     "mcp:dev-client": "tsx --env-file-if-exists=.env database/dev/mcp-dev-client.ts",
     "mcp:dev-token": "tsx --env-file-if-exists=.env database/dev/mcp-dev-token.ts",
