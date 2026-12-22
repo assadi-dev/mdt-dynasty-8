@@ -190,23 +190,26 @@ valider avant de commencer.
 
 ## Essayer en local
 
-Le serveur de dev tourne (`pnpm dev`) et `.mcp.json` porte deux entrées, que Claude Code propose d'approuver au prochain lancement de `claude`
-(un `claude` déjà ouvert ne relit pas le fichier : le relancer) :
+Le serveur de dev tourne (`pnpm dev`) et `.mcp.json` porte l'entrée `dynasty8` (jeton en en-tête `Authorization`, lu dans
+`DYNASTY8_MCP_TOKEN`), que Claude Code propose d'approuver au prochain lancement de `claude` (un `claude` déjà ouvert ne relit pas le fichier : le
+relancer). Elle s'appelait `dynasty8-token` à côté d'une entrée OAuth `dynasty8`, retirée de `.mcp.json` le 24/11/2026.
 
-Le compte utilisé par l'une ou l'autre entrée doit avoir **`mcp:read`** (un rôle système l'a d'office), sinon `/api/mcp` répond 403.
+Le compte utilisé doit avoir **`mcp:read`** (un rôle système l'a d'office), sinon `/api/mcp` répond 403.
 
-1. **Une fois** : `pnpm mcp:dev-client` crée le client OAuth de développement (`dynasty8-dev-claude-code`, public, PKCE) lié à la ressource MCP.
-   Idempotent. **Refusé hors d'une base locale** (`database/dev/mcp-dev.ts` lit l'hôte de `DATABASE_URL`).
-2. **Entrée `dynasty8` (parcours OAuth réel)** : dans Claude Code, `/mcp`, « dynasty8 », s'authentifier ; le navigateur s'ouvre sur `/connexion`, puis
-   `/autorisation`. Teste la connexion, la page d'autorisation, le jeton et l'outil. **Essayé avec Claude Code (24/11/2026)** : l'outil `list_clients`
-   a lu les clients par cette entrée. Claude Code s'identifie aussi par sa propre adresse (CIMD, voir plus haut), sans passer par le client de développement.
-3. **Entrée `dynasty8-token` (outils seuls, sans navigateur)** : `export DYNASTY8_MCP_TOKEN=$(pnpm -s mcp:dev-token prenom.nom@dynasty8.us 60)`
-   dans le terminal d'où part `claude`. Le jeton est signé comme ceux du serveur d'autorisation (clés, émetteur, audience, `azp`), valable 60 minutes
+1. **Par jeton (outils seuls, sans navigateur)** : `export DYNASTY8_MCP_TOKEN=$(pnpm -s mcp:dev-token prenom.nom@dynasty8.us 60)` dans le
+   terminal d'où part `claude`. Le jeton est signé comme ceux du serveur d'autorisation (clés, émetteur, audience, `azp`), valable 60 minutes
    (24 h au plus), et **les droits restent ceux du rôle du compte**. Même jeton pour MCP Inspector (`npx @modelcontextprotocol/inspector`,
    transport « Streamable HTTP », en-tête `Authorization: Bearer …`). Vérifié : sortie standard = le jeton seul, `list_clients` rend les 858 clients.
-4. Sans jeton : `curl -i -X POST http://localhost:3000/api/mcp …` rend 401 avec `WWW-Authenticate` ; les routes `/.well-known/…` rendent 200.
+2. **Par OAuth (parcours réel)** : `.mcp.json` ne le porte plus, l'ajouter soi-même.
+   `pnpm mcp:dev-client` (une fois, idempotent) crée le client OAuth de développement (`dynasty8-dev-claude-code`, public, PKCE) lié à la
+   ressource MCP ; **refusé hors d'une base locale** (`database/dev/mcp-dev.ts` lit l'hôte de `DATABASE_URL`). Puis
+   `claude mcp add --transport http --client-id dynasty8-dev-claude-code --callback-port 8765 dynasty8-oauth http://localhost:3000/api/mcp`, et
+   dans Claude Code : `/mcp`, « dynasty8-oauth », s'authentifier ; le navigateur s'ouvre sur `/connexion`, puis `/autorisation`. Ce parcours a été
+   **essayé avec Claude Code le 24/11/2026** par l'ancienne entrée (`list_clients` a lu les clients) ; la commande `claude mcp add` ci-dessus
+   n'a pas été rejouée. Claude Code sait aussi s'identifier par sa propre adresse (CIMD, voir plus haut), sans le client de développement.
+3. Sans jeton : `curl -i -X POST http://localhost:3000/api/mcp …` rend 401 avec `WWW-Authenticate` ; les routes `/.well-known/…` rendent 200.
 
-`.mcp.json` est versionné : sans serveur de dev, ces entrées s'affichent « échec de connexion » chez les autres développeurs.
+`.mcp.json` est versionné : sans serveur de dev, cette entrée s'affiche « échec de connexion » chez les autres développeurs.
 
 ## Essayé avec Claude et ChatGPT
 

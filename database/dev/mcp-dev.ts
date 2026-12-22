@@ -1,7 +1,7 @@
 // Outils de développement du serveur MCP (`pnpm mcp:dev-client`, `pnpm mcp:dev-token`) : constantes communes et garde.
 import { ENV } from "@/core/env"
 
-// Ces deux valeurs sont celles de l'entrée `dynasty8` de `.mcp.json` (`oauth.clientId`, `oauth.callbackPort`) :
+// Ces deux valeurs sont reprises par la commande `claude mcp add` de `decisions/serveur-mcp.md` (« Essayer en local ») :
 // les changer ici, c'est les changer là-bas.
 export const MCP_DEV_CLIENT_ID = "dynasty8-dev-claude-code"
 export const MCP_DEV_CALLBACK_PORT = 8765

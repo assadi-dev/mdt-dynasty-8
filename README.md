@@ -11,9 +11,13 @@ L'application a deux parties :
 | **Catalogue** | public | vitrine des biens : accueil, liste, fiche d'un bien, décorateurs |
 | **Back-office** | employés connectés | biens, locations et ventes, clients, équipe, comptes, rôles et permissions |
 
-> **État actuel :** le socle technique et le backend d'authentification + RBAC sont en
-> place. Les pages (catalogue, connexion, back-office) restent à construire à partir de
-> la maquette (`maquette/`).
+Des assistants IA (Claude, ChatGPT…) peuvent aussi consulter les données de l'agence, au nom
+d'un employé, par son [serveur MCP](#serveur-mcp).
+
+> **État actuel :** le catalogue (accueil, liste et fiche des biens, décorateurs) et le
+> back-office (biens, locations et ventes, clients, équipe, comptes, rôles, journal d'audit)
+> sont en place. Les fournitures et la fourrière ne sont pas commencées. Le détail est dans
+> [`docs/etat-du-repo.md`](docs/etat-du-repo.md).
 
 ---
 
@@ -26,6 +30,7 @@ L'application a deux parties :
 | Données | PostgreSQL 17, Drizzle ORM 0.45 (node-postgres), Zod 4 |
 | Auth | Better Auth 1.7 (email + mot de passe) + RBAC maison |
 | Client | TanStack Query v5, TanStack Table v9, nuqs |
+| Assistants IA | Serveur MCP (`@modelcontextprotocol/server` v2), OAuth 2.1 par Better Auth |
 | Fichiers | Stockage S3 (MinIO en local), AWS SDK v3, Uppy 6 |
 | Tests | Vitest + Testing Library, Playwright |
 | Outillage | pnpm, ESLint, Prettier (tri des classes Tailwind) |
@@ -129,6 +134,8 @@ Ne jamais versionner `.env` : il est ignoré par git.
 | `pnpm db:studio` | Drizzle Studio |
 | `pnpm db:seed` | rôles par défaut + premier Admin |
 | `pnpm auth:generate` | régénère le schéma des tables Better Auth |
+| `pnpm mcp:dev-client` | client OAuth de développement du serveur MCP (base locale uniquement) |
+| `pnpm -s mcp:dev-token <email> [minutes]` | jeton MCP de développement (base locale uniquement) |
 
 Les migrations sont **toujours générées** par `pnpm db:generate`, jamais écrites à la main.
 
@@ -136,9 +143,52 @@ Avant la première exécution de Playwright : `pnpm exec playwright install chro
 
 ---
 
-## Tester le serveur MCP
+## Serveur MCP
 
-Le serveur que lisent les assistants IA (`POST /api/mcp`) se teste avec
+L'application expose un serveur [MCP](https://modelcontextprotocol.io) à l'adresse
+`${BETTER_AUTH_URL}/api/mcp` (transport **Streamable HTTP**). Un assistant IA y lit les données
+de l'agence **au nom d'un employé**, avec les droits de son rôle. L'adresse exacte s'affiche
+dans **Mon profil › MCP**.
+
+### Outils
+
+| Outil | Rôle |
+|---|---|
+| `list_clients`, `get_client` | clients |
+| `list_transactions`, `get_transaction`, `list_client_transactions` | locations et ventes |
+| `list_employees`, `get_employee` | employés (fiche complète, **IBAN et date de naissance compris**) |
+| `get_filter_options` | identifiants à passer aux filtres (statuts, secteurs, marges, types…) |
+| `set_transaction_status`, `set_many_transactions_status` | **écrivent** : statut des locations et ventes |
+
+Les données lues par un assistant partent chez le fournisseur du modèle.
+
+### Droits
+
+- `mcp:read` commande tout l'accès au serveur. Aucun rôle par défaut ne la reçoit : seul Admin
+  l'a d'office, les autres l'obtiennent depuis la page Rôles.
+- Chaque outil exige en plus la permission de la donnée qu'il lit (`client:read`,
+  `employee:read`…).
+- Écrire demande `mcp:write` et `transaction:update`.
+
+### Connecter un assistant
+
+- **Claude, ChatGPT** : ajouter l'adresse du serveur comme connecteur, se connecter, puis
+  autoriser l'application sur la page `/autorisation` (OAuth 2.1).
+- **Client qui accepte un en-tête** (Claude Code, MCP Inspector…) : générer un jeton dans
+  **Mon profil › MCP** et envoyer `Authorization: Bearer <jeton>`.
+
+  ```bash
+  claude mcp add --transport http dynasty8 http://localhost:3000/api/mcp \
+    --header "Authorization: Bearer <jeton>"
+  ```
+
+En développement, [`.mcp.json`](.mcp.json) déclare déjà le serveur local `dynasty8`, avec le
+jeton lu dans la variable `DYNASTY8_MCP_TOKEN`. Sans `pnpm dev`, il apparaît en échec de
+connexion.
+
+### Tester en local
+
+Le serveur se teste avec
 [MCP Inspector](https://github.com/modelcontextprotocol/inspector). Rien à installer :
 `npx` le télécharge au premier lancement (Node 22.23.4, 24.22.1 ou 26.12.1 au minimum,
 selon la version majeure).
@@ -153,7 +203,7 @@ pnpm -s mcp:dev-token prenom.nom@dynasty8.us 60
 
 Un jeton se génère aussi dans **Mon profil › MCP**.
 
-### Interface web
+#### Interface web
 
 ```bash
 npx @modelcontextprotocol/inspector
@@ -169,7 +219,7 @@ Dans la page qui s'ouvre :
 L'Inspector enregistre l'en-tête dans `~/.mcp-inspector/mcp.json` : préférer un jeton de
 courte durée.
 
-### Ligne de commande
+#### Ligne de commande
 
 ```bash
 export TOKEN=$(pnpm -s mcp:dev-token prenom.nom@dynasty8.us 60)
@@ -180,10 +230,7 @@ npx @modelcontextprotocol/inspector --cli http://localhost:3000/api/mcp \
 ```
 
 Réponse `auth_required` : jeton absent, expiré ou mal copié. Réponse 403 : le compte
-n'a pas `mcp:read`.
-
-Les outils `set_transaction_status` et `set_many_transactions_status` **écrivent** dans la
-base du serveur interrogé. Ils demandent en plus `mcp:write` et `transaction:update`.
+n'a pas `mcp:read`. Les outils qui écrivent modifient la base du serveur interrogé.
 
 ---
 
@@ -233,6 +280,7 @@ Une feature suit toujours la même structure (`dto/`, `entities/`, `repositories
 | [`CLAUDE.md`](CLAUDE.md) | contexte essentiel, avec renvois vers `.claude/rules/`, `docs/` et `decisions/` |
 | [`.claude/rules/convention-code.md`](.claude/rules/convention-code.md) | structure d'une page dans `app/` |
 | [`.claude/rules/convention-code-metier.md`](.claude/rules/convention-code-metier.md) | structure d'une feature et carte des features |
+| [`decisions/serveur-mcp.md`](decisions/serveur-mcp.md) | serveur MCP : choix, outils, droits, essais |
 | [`maquette/decisions/`](maquette/decisions/) | décisions d'interface écran par écran |
 | [`maquette/design-tokens-v4.md`](maquette/design-tokens-v4.md) | palette et tokens du catalogue |
 

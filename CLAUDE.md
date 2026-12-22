@@ -14,6 +14,11 @@ L'app a deux parties :
 | **Catalogue** | public, sans compte | vitrine des biens (accueil, liste, fiche bien, décorateurs) |
 | **Back-office (BO)** | employés authentifiés | gestion de l'agence : biens, locations/ventes, clients, équipe, comptes, RBAC |
 
+L'app est aussi un **serveur MCP** (`POST /api/mcp`, `features/mcp/`) : des assistants IA lisent clients, employés et
+locations/ventes au nom d'un employé (OAuth ou jeton personnel, permission `mcp:read`), et changent le statut des
+locations/ventes (`mcp:write`). Les outils n'appellent que les `services.ts` des features, sans règle métier propre. Lire
+`decisions/serveur-mcp.md` avant d'y toucher.
+
 Tout le contenu (UI, code métier, commits, docs) est en **français**.
 
 ---

@@ -18,8 +18,8 @@ pnpm db:seed             # rôles Admin/Patron/Employé, types de biens (feature
 pnpm db:export-v1        # export des biens de la V1 (dump + photos de dynasty-backup/) vers dynasty-backup/tools/biens/ ; n'écrit rien en base, cf. decisions/reprise-des-biens-v1.md
 pnpm db:import-v1        # (remplacé par la section « Biens » de l'outil Tauri, qui met à jour au lieu de doubler) import de dynasty-backup/tools/biens/ en base + S3, biens en ligne ; relancé, il double les biens ; --dry-run vérifie sans écrire
 pnpm auth:generate       # régénère schemas/auth.ts après un changement de config Better Auth
-pnpm mcp:dev-client      # client OAuth de développement du serveur MCP (entrée `dynasty8` de `.mcp.json`) ; refusé hors base locale
-pnpm -s mcp:dev-token <email> [minutes]   # jeton d'accès de développement au nom d'un compte (entrée `dynasty8-token`) ; refusé hors base locale
+pnpm mcp:dev-client      # client OAuth de développement, pour rejouer le parcours OAuth (cf. decisions/serveur-mcp.md) ; refusé hors base locale
+pnpm -s mcp:dev-token <email> [minutes]   # jeton d'accès de développement au nom d'un compte (variable `DYNASTY8_MCP_TOKEN` de l'entrée `dynasty8` de `.mcp.json`) ; refusé hors base locale
 ```
 
 - Schémas Drizzle : `database/drizzle/schemas/` · migrations : `database/drizzle/migrations/`
