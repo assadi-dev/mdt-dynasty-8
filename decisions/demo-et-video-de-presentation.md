@@ -18,7 +18,7 @@ Il n'existe pas de commande pour ce vidage : il s'est fait en SQL, une transacti
 
 ## 2. Seed de démo — `pnpm db:seed-demo`
 
-`database/demo/seed-demo.ts` + `database/demo/data.ts` (branche `feat/seed-demo`, poussée, pas de PR) :
+`database/demo/seed-demo.ts` + `database/demo/data.ts` (fusionné dans `dev` le 22/12/2026) :
 
 - 7 employés (portraits du trombinoscope de la maquette), compte `prenom.nom@dynasty8.us`, mot de passe
   `Demo-Dynasty8`, rôles Patron / Manageur / Employé / Stagiaire, zone Nord ou Sud ;
@@ -63,4 +63,3 @@ Choix arrêtés avec l'utilisateur :
 - Recapturer un écran : les scripts Playwright sont à refaire (ils étaient dans le scratchpad de la session) ; règles :
   Chrome (`channel: "chrome"`), thème `light`, badges de dev masqués, captures ×2, compte Dominic Weston.
 - `public/videos/presentation.mp4` est versionné (80 Mo) : le remplacer à chaque nouveau rendu, ou le sortir vers S3 si le dépôt s'alourdit.
-- `feat/seed-demo` : ouvrir la PR vers `dev` quand le seed est validé.
