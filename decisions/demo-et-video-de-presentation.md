@@ -38,7 +38,7 @@ le formulaire pendant la capture.
 Projet HyperFrames **hors du dépôt** : `/Users/assadi/Projects/Next/dynasty-8-video` (`BRIEF.md`, `SPEC.md`,
 `STORYLINES.md`, `REVIEW.md` = journal des versions). Les scènes sont **générées** par `build/gen.mjs` (relancer après
 toute modification, puis `check`, puis `render`). Export final : **`public/videos/presentation.mp4`** (2 min 16 s, 1920 × 1080,
-80 Mo, **non commité**).
+80 Mo, commité sur `feat/video-presentation`).
 
 Choix arrêtés avec l'utilisateur :
 
@@ -62,5 +62,5 @@ Choix arrêtés avec l'utilisateur :
   `npx hyperframes preview` (ou `node ~/.claude/skills/hyperframes/scripts/plugin-cli.mjs preview`).
 - Recapturer un écran : les scripts Playwright sont à refaire (ils étaient dans le scratchpad de la session) ; règles :
   Chrome (`channel: "chrome"`), thème `light`, badges de dev masqués, captures ×2, compte Dominic Weston.
-- Décider du sort de `public/videos/presentation.mp4` (versionner, `.gitignore`, ou S3) avant tout commit.
+- `public/videos/presentation.mp4` est versionné (80 Mo) : le remplacer à chaque nouveau rendu, ou le sortir vers S3 si le dépôt s'alourdit.
 - `feat/seed-demo` : ouvrir la PR vers `dev` quand le seed est validé.
