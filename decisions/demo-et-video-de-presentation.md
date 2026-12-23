@@ -37,15 +37,16 @@ le formulaire pendant la capture.
 
 Projet HyperFrames **hors du dépôt** : `/Users/assadi/Projects/Next/dynasty-8-video` (`BRIEF.md`, `SPEC.md`,
 `STORYLINES.md`, `REVIEW.md` = journal des versions). Les scènes sont **générées** par `build/gen.mjs` (relancer après
-toute modification, puis `check`, puis `render`). Export final : **`public/videos/presentation.mp4`** (2 min 16 s, 1920 × 1080,
-80 Mo, commité sur `feat/video-presentation`).
+toute modification, puis `check`, puis `render`). Export final : **`public/videos/presentation.mp4`** (3 min 02 s, 1920 × 1080,
+version 9 du 23/12/2026, compressée à 36 Mo ; le rendu d'origine, 96 Mo, reste dans `renders/` du projet vidéo).
 
 Choix arrêtés avec l'utilisateur :
 
 - Storyline « vitrine puis coulisses » : catalogue (héros animé avec sa vidéo, biens d'exception, fiche, liste et
   filtres, prise continue du vrai site de la galerie au carrousel des décorateurs, fiche et réalisations d'un
-  décorateur), porte « Espace membre », back-office (tableau de bord, biens, **démo complète d'ajout d'une location**,
-  équipe, rôles, biens d'exception → vitrine, galerie → accueil), vue mobile, logo.
+  décorateur), porte « Espace membre », back-office (tableau de bord, biens, **création d'un bien** (3 photos, la façade glissée en
+  couverture), **démo complète d'ajout d'une location**, équipe, rôles, **un droit de plus pour le rôle Employé**, biens d'exception → vitrine, galerie → accueil), vue mobile (catalogue : liste
+  puis fiche ; back-office : menu, locations et ventes, changement de statut), logo.
 - Captures du site **local** en thème clair **Ivoire** (`localStorage.theme = "light"`), **jamais « dynasty »** ;
   habillage de la vidéo en sombre (encre, crème, or).
 - Back-office filmé avec le compte fictif Dominic Weston ; **aucune donnée réelle à l'écran** : 2ᵉ rangée du
@@ -54,12 +55,18 @@ Choix arrêtés avec l'utilisateur :
 - Musique : « Joyful Rhythm Walk Funk » (lightbeatsmusic, Pixabay, usage commercial libre), normalisée à −14,3 LUFS,
   **démarre à 5,2 s** (10 temps à 115 BPM) ; scènes calées en temps entiers ; effets de la bibliothèque HyperFrames
   (Pixabay). Les essais ACE-Step (ComfyUI local) sont dans `work/` et `work/proposals/` du projet vidéo.
+- Ajouts du 23/12/2026 (création du bien, droit de l'Employé) : chaque geste a son texte explicatif, tenu assez longtemps pour
+  être lu ; tournés sur une copie jetable de la base et du stockage, la base locale n'a pas changé. Musique prolongée de 80 temps
+  (`assets/audio/bed-funk-long2.wav`).
 - Fondus enchaînés de 0,5 s entre toutes les scènes, 0,35 s entre deux états d'un écran.
 
 ## Reprise
 
 - Le serveur de dev et l'aperçu Studio sont arrêtés : relancer `pnpm dev` (dépôt), puis dans le projet vidéo
   `npx hyperframes preview` (ou `node ~/.claude/skills/hyperframes/scripts/plugin-cli.mjs preview`).
-- Recapturer un écran : les scripts Playwright sont à refaire (ils étaient dans le scratchpad de la session) ; règles :
+- Recapturer un écran : les scripts Playwright des deux scènes du 23/12 sont dans `work/rec2/` et `work/rec3/` (mobile) du projet vidéo (les plus
+  anciens sont à refaire) ; règles :
   Chrome (`channel: "chrome"`), thème `light`, badges de dev masqués, captures ×2, compte Dominic Weston.
-- `public/videos/presentation.mp4` est versionné (80 Mo) : le remplacer à chaque nouveau rendu, ou le sortir vers S3 si le dépôt s'alourdit.
+- `public/videos/presentation.mp4` est versionné : ne jamais y copier le rendu brut (96 Mo, GitHub refuse au-delà de 100 Mo) mais sa
+  version compressée (H.264, `-preset slow -crf 23`, son copié, `+faststart` ; commande dans `REVIEW.md` du projet vidéo). Le portfolio
+  en a une copie plus légère (`-crf 26`, 27 Mo), à remplacer en même temps.
