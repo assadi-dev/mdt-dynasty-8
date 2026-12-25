@@ -16,11 +16,12 @@ import { useScrolled } from "../hooks/use-scrolled"
 import { getBreadcrumb, getPageTitle } from "../services/navigation"
 import type { ShellUser } from "../types/navigation"
 import { pageHeaderContext } from "./page-header-provider"
+import { ReloadButton } from "./reload-button"
 import { UserMenu } from "./user-menu"
 
 // Topbar collante : transparente en haut de page, en verre dépoli dès qu'on défile.
-// Mobile : avatar du compte à gauche, puis à droite le sélecteur de thème et le hamburger (ouvre la sidebar en tiroir).
-// Desktop : bouton de repli de la sidebar à gauche (⌘B / Ctrl+B), pas d'avatar, sélecteur de thème à droite.
+// Mobile : avatar du compte à gauche, puis à droite le rechargement, le sélecteur de thème et le hamburger (ouvre la sidebar en tiroir).
+// Desktop : bouton de repli de la sidebar à gauche (⌘B / Ctrl+B), pas d'avatar, rechargement et sélecteur de thème à droite.
 // Le sélecteur est centré sur la hauteur de la barre, comme le bouton de repli (`items-center`) : il est au niveau du
 // titre. Ouvert, il prend la teinte du thème (fond `tint/16`, bord `tint` plein).
 export function DashboardTopbar({ user }: { user: ShellUser }) {
@@ -81,7 +82,10 @@ export function DashboardTopbar({ user }: { user: ShellUser }) {
           ) : null}
         </motion.div>
       </AnimatePresence>
-      <ThemeSelect className="ml-auto size-10 rounded-full border-foreground/12 hover:bg-surface-warm data-popup-open:border-tint data-popup-open:bg-tint/16 data-popup-open:text-gold md:size-9 md:rounded-lg" />
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        <ReloadButton />
+        <ThemeSelect className="size-10 rounded-full border-foreground/12 hover:bg-surface-warm data-popup-open:border-tint data-popup-open:bg-tint/16 data-popup-open:text-gold md:size-9 md:rounded-lg" />
+      </div>
     </header>
   )
 }

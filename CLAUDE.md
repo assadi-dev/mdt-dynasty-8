@@ -111,3 +111,5 @@ via URL signée ou publique selon que le bien est publié.
 - `.env` a été versionné par le passé : ses secrets sont dans l'historique git et doivent être changés si le dépôt a été
   poussé.
 - Points ouverts : comptes en attente de validation (`account:validate` ?), actions de Charges / Fournitures / Fourrière.
+- Démo : `pnpm db:seed-demo` (données fictives, local seulement) et vidéo de présentation (`public/videos/presentation.mp4`,
+  projet `../dynasty-8-video`), en pause : `decisions/demo-et-video-de-presentation.md`.
