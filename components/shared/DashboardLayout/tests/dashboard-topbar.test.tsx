@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeEach, expect, test, vi } from "vitest"
 
 const navigation = vi.hoisted(() => ({ pathname: "/dashboard" }))
@@ -70,13 +70,33 @@ test("le sélecteur de thème est le dernier élément de la barre, après le ti
   ).toBeTruthy()
 })
 
-test("sur mobile le bouton de menu reste le dernier à droite (order-last), le sélecteur se pousse à droite (ml-auto)", () => {
+test("sur mobile le bouton de menu reste le dernier à droite (order-last), les boutons de droite se poussent au bout (ml-auto)", () => {
   renderShell()
   const select = screen.getByRole("combobox", { name: "Changer de thème" })
-  expect(select).toHaveClass("ml-auto")
+  expect(select.closest(".ml-auto")).not.toBeNull()
   const menu = screen.getByRole("button", { name: "Replier le menu" })
   expect(menu).toHaveClass("order-last")
   expect(menu).not.toHaveClass("ml-auto")
+})
+
+test("le bouton de rechargement, à gauche du thème, recharge la page après 1 s", () => {
+  vi.useFakeTimers()
+  const reload = vi.fn()
+  vi.stubGlobal("location", { ...window.location, reload })
+  renderShell()
+  const button = screen.getByRole("button", { name: "Recharger la page" })
+  const select = screen.getByRole("combobox", { name: "Changer de thème" })
+  expect(
+    button.compareDocumentPosition(select) & Node.DOCUMENT_POSITION_FOLLOWING
+  ).toBeTruthy()
+  fireEvent.click(button)
+  expect(button).toBeDisabled()
+  vi.advanceTimersByTime(999)
+  expect(reload).not.toHaveBeenCalled()
+  vi.advanceTimersByTime(1)
+  expect(reload).toHaveBeenCalledOnce()
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 test("le fil d'Ariane est masqué sous `sm` et affiché dès `sm`", () => {
