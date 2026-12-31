@@ -1,9 +1,10 @@
 // Renvoie sur S3 les images du site de démo dont le lien est mort, à partir des fichiers du dépôt que
-// `pnpm db:seed-demo` a envoyés (`maquette/images`) et des photos de biens fictifs (`public/mocks`). La base
-// n'est que lue : chaque fichier repart sous la clé qu'elle connaît déjà (`medias.key`).
+// `pnpm db:seed-demo` envoie (`maquette/images`, dont les vues de biens de `maquette/images/biens`) et des photos
+// de biens fictifs (`public/mocks`). La base n'est que lue : chaque fichier repart sous la clé qu'elle connaît déjà
+// (`medias.key`).
 //
-//   node scripts/restaurer-photos-demo.mjs --base demo-dynasty-8-db --bucket demo-mdt-dynasty-8
-//   node scripts/restaurer-photos-demo.mjs --base demo-dynasty-8-db --bucket demo-mdt-dynasty-8 --appliquer
+//   node scripts/restaurer-photos-demo.mjs --base demo-dynasty-8-db --bucket demo-dynasty-8-bucket
+//   node scripts/restaurer-photos-demo.mjs --base demo-dynasty-8-db --bucket demo-dynasty-8-bucket --appliquer
 //
 // Sans `--appliquer`, rien n'est écrit. Lit dans `.env` : DATABASE_URL_PROD (qui doit viser la base de démo)
 // et DEMO_S3_*. Une image de la base et un fichier du dépôt se correspondent quand ils ont le même nom
