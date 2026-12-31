@@ -3,7 +3,9 @@
 //
 //   pnpm db:seed-demo
 //
-// À lancer après `pnpm db:seed` (rôles, zones, catégories et types de biens) et avec au moins un compte Admin.
+// À lancer après `pnpm db:seed` (rôles, zones, catégories et types de biens) et avec au moins un compte Admin. Ce que
+// `pnpm db:seed` ne crée pas (rôle « Stagiaire », types « Villas » et « Appartements », catégorie « Suite », taxes) est
+// créé ici au besoin.
 // **Base et stockage locaux par défaut** : refusé si `DATABASE_URL` ou `S3_ENDPOINT` n'est pas sur localhost.
 // Une base distante (une base de démo, jamais la prod) se nomme explicitement : `pnpm db:seed-demo --cible <nom>` ;
 // le script refuse alors toute base dont `current_database()` n'est pas ce nom. `DATABASE_URL` et les `S3_*` de la cible
@@ -16,7 +18,7 @@
 import { readFile } from "node:fs/promises"
 import path from "node:path"
 
-import { and, asc, eq, isNull, sql } from "drizzle-orm"
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm"
 
 import { ENV } from "@/core/env"
 import { S3_STORAGE_PREFIXES } from "@/core/storage"
@@ -39,7 +41,9 @@ import { MediasServicesImpl } from "@/features/medias/services"
 import { PropertiesServicesImpl } from "@/features/properties/services"
 import { PropertyCategoriesServicesImpl } from "@/features/property-categories/services"
 import { PropertyTypesServicesImpl } from "@/features/property-types/services"
+import { RolesServicesImpl } from "@/features/roles/services"
 import { StorageServicesImpl } from "@/features/storage/services"
+import { TaxesServicesImpl } from "@/features/taxes/services"
 import { TransactionsServicesImpl } from "@/features/transactions/services"
 import { ZonesServicesImpl } from "@/features/zones/services"
 import { toEmployeeEmail, toEmployeeLogin } from "@/lib/employee-login"
@@ -53,6 +57,8 @@ import {
   DEMO_PASSWORD,
   DEMO_PROPERTIES,
   DEMO_SELLER,
+  DEMO_TAXES,
+  DEMO_TRAINEE_ROLE,
   DEMO_TRANSACTIONS,
   WORK_POOL,
   WORKS_PER_DECORATOR,
@@ -124,7 +130,10 @@ async function seedEmployees() {
       console.log(`  = ${toFullName(demo)} : compte ${email} déjà présent`)
       continue
     }
-    const roleId = allRoles.get(demo.role)
+    const roleId =
+      demo.role === DEMO_TRAINEE_ROLE.name
+        ? await findOrCreate(allRoles, demo.role, "rôle", createTraineeRole)
+        : allRoles.get(demo.role)
     if (!roleId)
       throw new Error(`Rôle « ${demo.role} » introuvable (pnpm db:seed ?).`)
     const zoneId = zoneIds.get(demo.zone)
@@ -149,6 +158,19 @@ async function seedEmployees() {
     console.log(`  + ${toFullName(demo)} (${demo.role}) : ${email}`)
   }
   return created
+}
+
+// Le rôle « Stagiaire », juste sous le rôle le plus bas, avec ses permissions.
+async function createTraineeRole() {
+  const lowest = (await RolesServicesImpl.list()).at(-1)
+  if (!lowest) throw new Error("Aucun rôle en base (pnpm db:seed ?).")
+  const { id } = await RolesServicesImpl.create({
+    name: DEMO_TRAINEE_ROLE.name,
+    afterRoleId: lowest.id,
+  })
+  return RolesServicesImpl.update(id, {
+    permissions: DEMO_TRAINEE_ROLE.permissions,
+  })
 }
 
 async function rolesByName() {
@@ -210,6 +232,21 @@ async function seedDecorators() {
   return created
 }
 
+// L'id de l'élément de ce nom, créé s'il manque. `ids` garde les éléments créés pour les suivants.
+async function findOrCreate(
+  ids: Map<string, string>,
+  name: string,
+  label: string,
+  create: (name: string) => Promise<{ id: string }>
+) {
+  const existing = ids.get(name)
+  if (existing) return existing
+  const { id } = await create(name)
+  ids.set(name, id)
+  console.log(`  + ${label} « ${name} »`)
+  return id
+}
+
 async function seedProperties() {
   const categories = await PropertyCategoriesServicesImpl.collections({
     pageSize: 100,
@@ -231,14 +268,17 @@ async function seedProperties() {
       console.log(`  = ${demo.name} déjà présent`)
       continue
     }
-    const categoryId = categoryIds.get(demo.category)
-    if (!categoryId)
-      throw new Error(
-        `Catégorie « ${demo.category} » introuvable (pnpm db:seed ?).`
-      )
-    const typeId = demo.type ? typeIds.get(demo.type) : null
-    if (demo.type && !typeId)
-      throw new Error(`Type « ${demo.type} » introuvable (pnpm db:seed ?).`)
+    const categoryId = await findOrCreate(
+      categoryIds,
+      demo.category,
+      "catégorie",
+      (name) => PropertyCategoriesServicesImpl.create({ name })
+    )
+    const typeId = demo.type
+      ? await findOrCreate(typeIds, demo.type, "type de bien", (name) =>
+          PropertyTypesServicesImpl.create({ name })
+        )
+      : null
 
     const photos: { id: string }[] = []
     for (const file of demo.photos) {
@@ -249,7 +289,7 @@ async function seedProperties() {
     await PropertiesServicesImpl.create({
       name: demo.name,
       tagline: demo.tagline,
-      typeId: typeId ?? null,
+      typeId,
       categoryId,
       description: demo.description,
       address: demo.address,
@@ -270,6 +310,29 @@ async function seedProperties() {
     )
   }
   return created
+}
+
+// Les taxes des transactions qui restent à créer ; aucune si elles sont toutes déjà en base.
+async function missingTransactionTaxes() {
+  const present = await db
+    .select({ invoiceNumber: transactions.invoiceNumber })
+    .from(transactions)
+    .where(
+      and(
+        inArray(
+          transactions.invoiceNumber,
+          DEMO_TRANSACTIONS.map((demo) => demo.invoiceNumber)
+        ),
+        isNull(transactions.deletedAt)
+      )
+    )
+  const done = new Set(present.map((row) => row.invoiceNumber))
+  const names = new Set(
+    DEMO_TRANSACTIONS.filter((demo) => !done.has(demo.invoiceNumber)).flatMap(
+      (demo) => demo.taxes
+    )
+  )
+  return DEMO_TAXES.filter((tax) => names.has(tax.name))
 }
 
 // Les trois clients fictifs, puis les trois transactions. Le vendeur d'une transaction est l'employé connecté : elles
@@ -322,6 +385,12 @@ async function seedTransactions() {
     .from(taxes)
     .where(isNull(taxes.deletedAt))
   const taxIds = new Map(taxRows.map((row) => [row.name, row.id]))
+  // Les taxes manquantes se créent ici, au nom de l'Admin : le vendeur, lui, n'a pas forcément `tax:create`.
+  for (const tax of await missingTransactionTaxes()) {
+    await findOrCreate(taxIds, tax.name, "taxe", () =>
+      TaxesServicesImpl.create(tax)
+    )
+  }
 
   let created = 0
   await AccountsServicesImpl.runAsUser(sellerUser.id, async () => {

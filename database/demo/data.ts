@@ -3,6 +3,8 @@
 // `maquette/images/trombinoscope/` (employés).
 // Aucun nom, téléphone ni adresse n'est réel.
 import type { PropertyCommercialMode } from "@/features/properties/dto/schema"
+import type { Permission } from "@/features/roles/entities/permissions"
+import type { CreateTaxDto } from "@/features/taxes/dto/schema"
 
 // Une image générée de la maquette, par la fin de son nom (`generated-<id>.png`).
 export const generated = (id: string) => `maquette/images/generated-${id}.png`
@@ -13,8 +15,21 @@ const propertyViews = (slug: string) =>
 
 // ─── Employés ────────────────────────────────────────────────────────────────────────────────────────────────────
 // Le trombinoscope de la maquette : un portrait par employé (fichier « nom-prénom »). Compte `prenom.nom@dynasty8.us`,
-// mot de passe `DEMO_PASSWORD`. `role` : le nom d'un rôle existant (créé par `pnpm db:seed`).
+// mot de passe `DEMO_PASSWORD`. `role` : le nom d'un rôle créé par `pnpm db:seed`, ou de `DEMO_TRAINEE_ROLE`.
 export const DEMO_PASSWORD = "Demo-Dynasty8"
+
+// Le rôle « Stagiaire », que `pnpm db:seed` ne crée pas : le seed de démo le place sous le rôle le plus bas s'il manque.
+export const DEMO_TRAINEE_ROLE: { name: string; permissions: Permission[] } = {
+  name: "Stagiaire",
+  permissions: [
+    "client:read",
+    "property:read",
+    "available-properties:read",
+    "transaction:read",
+    "dashboard:read",
+    "dashboard:read-team-stats",
+  ],
+}
 
 export type DemoEmployee = {
   firstName: string
@@ -208,8 +223,8 @@ export const WORK_POOL = [
 export const WORKS_PER_DECORATOR = 3
 
 // ─── Biens ───────────────────────────────────────────────────────────────────────────────────────────────────────
-// `category` et `type` : des noms que `pnpm db:seed` crée. La première photo est la couverture. L'accroche tient
-// en 50 caractères au plus (`PROPERTY_TAGLINE_MAX_LENGTH`). Les prix sont ceux du mode, en dollars.
+// `category` et `type` : des noms ; le seed de démo crée ceux que la base n'a pas. La première photo est la couverture.
+// L'accroche tient en 50 caractères au plus (`PROPERTY_TAGLINE_MAX_LENGTH`). Les prix sont ceux du mode, en dollars.
 export type DemoProperty = {
   name: string
   tagline: string
@@ -680,7 +695,7 @@ export const DEMO_PROPERTIES: DemoProperty[] = [
 // ─── Clients et transactions ─────────────────────────────────────────────────────────────────────────────────────
 // Trois clients fictifs et trois locations / ventes, passées au nom du Patron de `DEMO_EMPLOYEES` (le vendeur est
 // l'employé connecté). `invoiceNumber` (« DEMO-001 »…) sert de repère : une transaction qui le porte déjà n'est pas
-// recréée. `type` et `taxes` sont des noms que `pnpm db:seed` (types) et la base locale (taxes) contiennent.
+// recréée. `type` est un nom que `pnpm db:seed` crée ; `taxes`, des noms de `DEMO_TAXES`, créées si la base ne les a pas.
 export const DEMO_SELLER = "Dominic Weston"
 
 export type DemoClient = {
@@ -712,6 +727,11 @@ export type DemoTransaction = {
   keyCount: number
   keyNumber: string
 }
+
+export const DEMO_TAXES: CreateTaxDto[] = [
+  { name: "TVA", type: "percent", value: 11 },
+  { name: "Tennis", type: "fixed", value: 100 },
+]
 
 export const DEMO_TRANSACTIONS: DemoTransaction[] = [
   {
