@@ -23,7 +23,9 @@ Il n'existe pas de commande pour ce vidage : il s'est fait en SQL, une transacti
 - 7 employés (portraits du trombinoscope de la maquette), compte `prenom.nom@dynasty8.us`, mot de passe
   `Demo-Dynasty8`, rôles Patron / Manageur / Employé / Stagiaire, zone Nord ou Sud ;
 - 8 décorateurs (portraits générés de la maquette) avec 3 réalisations chacun ;
-- 14 biens en ligne (photos générées de `maquette/images/`), 3 clients et 3 transactions (repère : n° de facture
+- 26 biens en ligne : 14 avec les photos générées de `maquette/images/`, et 12 ajoutés le 31/12/2026 (Prestige Sud,
+  Prestige Nord, Appartement, Maisons Ouvertes Sud) avec trois vues chacun, générées avec ComfyUI et rangées dans
+  `maquette/images/biens/` ; 3 clients et 3 transactions (repère : n° de facture
   `DEMO-001` à `DEMO-003`, au nom du Patron Dominic Weston).
 - **Passe par les services**, au nom du premier Admin (`AccountsServicesImpl.runAsUser`) : mêmes validations, droits et
   journal d'audit que l'app. **Idempotent** (chaque élément est retrouvé par son identité). **Refusé hors localhost**
