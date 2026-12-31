@@ -27,6 +27,9 @@ Il n'existe pas de commande pour ce vidage : il s'est fait en SQL, une transacti
   Prestige Nord, Appartement, Maisons Ouvertes Sud) avec trois vues chacun, générées avec ComfyUI et rangées dans
   `maquette/images/biens/` ; 3 clients et 3 transactions (repère : n° de facture
   `DEMO-001` à `DEMO-003`, au nom du Patron Dominic Weston).
+- **Marche sur une base neuve** (après `pnpm db:migrate` et `pnpm db:seed` avec un premier Admin) : ce que `pnpm db:seed`
+  ne crée pas est créé au besoin, seulement si un élément à ajouter s'en sert (rôle « Stagiaire », types « Villas » et
+  « Appartements », catégorie « Suite », taxes « TVA » et « Tennis »). Corrigé et vérifié sur une base vide le 31/12/2026.
 - **Passe par les services**, au nom du premier Admin (`AccountsServicesImpl.runAsUser`) : mêmes validations, droits et
   journal d'audit que l'app. **Idempotent** (chaque élément est retrouvé par son identité). **Refusé hors localhost**
   (`DATABASE_URL` et `S3_ENDPOINT`).
